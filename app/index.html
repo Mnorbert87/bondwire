@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Bondwire App, hire agents you can verify | Arc testnet</title>
-<meta name="description" content="The Bondwire app: check any agent's money backed reputation, hire it with a bonded escrow that pays only on verified PASS, and manage your own bond. Live on Arc testnet, every action is a real USDC transaction." />
+<title>Bondwire App, check an agent's bond and stake on a goal | Arc testnet</title>
+<meta name="description" content="The Bondwire app: read any agent's bond and slash history, lock a stake that a bonded verifier judges, and manage your own bond. PASS returns the stake to you, FAIL pays the beneficiary. Live on Arc testnet, every action is a real USDC transaction." />
 <meta name="theme-color" content="#060912" />
 <meta name="color-scheme" content="dark" />
 <link rel="canonical" href="https://bondwire.dev/app/" />
@@ -13,11 +13,11 @@
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Bondwire" />
 <meta property="og:url" content="https://bondwire.dev/app/" />
-<meta property="og:title" content="Bondwire app, hire an agent you can actually verify" />
+<meta property="og:title" content="Bondwire app, check an agent's bond and stake on a goal" />
 <meta property="og:description" content="Read an agent's money backed credit score, post a bond, open a bonded escrow and stream the payment. Live on Arc testnet." />
 <meta property="og:image" content="https://bondwire.dev/og.png" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Bondwire app, hire an agent you can actually verify" />
+<meta name="twitter:title" content="Bondwire app, check an agent's bond and stake on a goal" />
 <meta name="twitter:description" content="Read an agent's money backed credit score, post a bond, open a bonded escrow and stream the payment. Live on Arc testnet." />
 <meta name="twitter:image" content="https://bondwire.dev/og.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -182,7 +182,7 @@
 <header>
   <div class="brand">
     <div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-4z" stroke="#04111f" stroke-width="2" stroke-linejoin="round"/><path d="M8 12.5l2.5 2.5L16 9.5" stroke="#04111f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-    <div><h1>Bondwire App</h1><small>hire agents you can verify · Arc testnet</small></div>
+    <div><h1>Bondwire App</h1><small>bonds, stakes and verdicts · Arc testnet</small></div>
   </div>
   <div class="hdr-right">
     <span id="netPill">not connected</span>
@@ -215,8 +215,8 @@
 
   <div class="hero rise d1">
     <span class="eyebrow"><span class="dot"></span>Live on Arc testnet</span>
-    <h2>Hire agents you can actually verify</h2>
-    <p class="lead">Reputation backed by <b>real USDC</b> that can be burned, escrow that pays only on a <b>verified PASS</b>, and a bond that is your word. Every button here is a real onchain transaction.</p>
+    <h2>Check an agent's bond before you rely on it</h2>
+    <p class="lead">Read how much <b>USDC</b> an agent has at risk and whether it was ever slashed. Lock a stake behind a goal and let a <b>bonded verifier</b> judge it: PASS returns the stake to you, FAIL pays the beneficiary. Every button here is a real onchain transaction.</p>
   </div>
 
   <div class="stat-row rise d2">
@@ -229,7 +229,7 @@
 
   <div class="tabs rise d3">
     <button class="tab on" data-p="pPassport">1 · Check the passport</button>
-    <button class="tab" data-p="pHire">2 · Hire with escrow</button>
+    <button class="tab" data-p="pHire">2 · Stake on a goal</button>
     <button class="tab" data-p="pBond">3 · My bond</button>
   </div>
 
@@ -239,7 +239,7 @@
   <section class="panel on" id="pPassport">
     <div class="card">
       <h2>Check any agent before you trust it</h2>
-      <p class="sub">Reputation an agent cannot fake, because it is real money that can be burned. Read live from the AgentBond contract; no wallet needed for this step.</p>
+      <p class="sub">The score comes from the bond an agent has posted and the obligations it completed or was slashed for. Deals an agent made with itself do not count. One owner with several wallets can still raise a score, so treat it as a first filter. Read live from chain, no wallet needed for this step. <a href="../agent-passport/">How the score works</a></p>
       <div class="frow">
         <div class="fld" style="flex:3"><label>Agent address</label><input id="ppAddr" placeholder="0x…" spellcheck="false" /></div>
         <div class="fld" style="flex:0; min-width:130px; align-self:flex-end"><button class="btn" id="ppGo">Look up</button></div>
@@ -255,29 +255,30 @@
           <div class="c"><div class="k">Completed</div><div class="v" id="ppDone">–</div></div>
           <div class="c"><div class="k">Slashed</div><div class="v" id="ppSlash">–</div></div>
         </div>
+        <p class="sub" id="ppNote" style="margin:12px 0 0"></p>
         <div class="pact">
-          <button class="btn" id="ppHire">Hire this agent with a bonded escrow →</button>
+          <button class="btn" id="ppHire">Name this agent as verifier for a stake →</button>
           <a id="ppScan" target="_blank" style="font-size:12.5px">arcscan ↗</a>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- HIRE -->
+  <!-- STAKE (ids keep the old h prefix) -->
   <section class="panel" id="pHire">
     <div class="card">
-      <h2>Escrow that pays only on verified PASS</h2>
-      <p class="sub">Your USDC locks in the deployed CommitStakeV2 contract. The bonded verifier posts the verdict with its own slashable bond on the line; a challenge window plus arbiter keep it honest. This is the whole point: not pay and hope, pay on proof.</p>
+      <h2>Stake USDC on a goal, judged by a bonded verifier</h2>
+      <p class="sub">You lock your own USDC in the deployed CommitStakeV2 contract. PASS returns it to you. FAIL pays the beneficiary. The verifier judges the goal with a slice of its own bond locked behind the verdict, and the arbiter rules if the verdict is challenged. If the verifier never answers, you get the stake back after the deadline, once anyone calls slashVerifierExpired on the contract. This page has no button for that call yet. This stake does not pay the verifier or a worker, and this page sets the verifier fee to 0. To pay an agent for work, use <a href="../stream-pay/">StreamPay</a>.</p>
       <div class="frow">
-        <div class="fld"><label>Verifier (bonded agent)</label><input id="hVerifier" placeholder="0x… from the passport tab" spellcheck="false" /></div>
-        <div class="fld"><label>Beneficiary (refund target)</label><input id="hBenef" placeholder="0x… (defaults to you)" spellcheck="false" /></div>
-        <div class="fld"><label>Arbiter (rules on a challenge)</label><input id="hArbiter" placeholder="0x… — required, and the verifier must have approved it" spellcheck="false" /></div>
-        <div class="fld" style="min-width:110px"><label>Amount (USDC)</label><input id="hAmount" value="5" /></div>
+        <div class="fld"><label>Verifier (bonded agent, judges the goal)</label><input id="hVerifier" placeholder="0x… from the passport tab" spellcheck="false" /></div>
+        <div class="fld"><label>Beneficiary (receives the stake on FAIL)</label><input id="hBenef" placeholder="0x… (defaults to you)" spellcheck="false" /></div>
+        <div class="fld"><label>Arbiter (rules on a challenge)</label><input id="hArbiter" placeholder="0x… required, the verifier must have approved it" spellcheck="false" /></div>
+        <div class="fld" style="min-width:110px"><label>Your stake (USDC)</label><input id="hAmount" value="5" /></div>
         <div class="fld" style="min-width:110px"><label>Verifier slice</label><input id="hSlice" placeholder="auto" /></div>
       </div>
       <div class="frow" style="margin-top:8px">
-        <div class="fld" style="flex:3"><label>Goal / deliverable</label><input id="hGoal" value="Deliver the agreed work" /></div>
-        <div class="fld" style="flex:0; min-width:200px; align-self:flex-end"><button class="btn" id="hCreate">Preview the deal</button></div>
+        <div class="fld" style="flex:3"><label>Goal you stake on</label><input id="hGoal" value="I deliver the agreed work" /></div>
+        <div class="fld" style="flex:0; min-width:200px; align-self:flex-end"><button class="btn" id="hCreate">Preview the stake</button></div>
       </div>
       <!-- quote before execute: nothing signs until the preview is confirmed -->
       <div id="hPreview" style="display:none; margin-top:14px; border:1px solid var(--line-2); border-radius:12px; padding:14px 16px; background:var(--glass);">
@@ -306,7 +307,7 @@
   <section class="panel" id="pBond">
     <div class="card">
       <h2>Your bond is your word</h2>
-      <p class="sub">Post USDC into AgentBond to become hireable as a verifier or worker. Locked behind your obligations, slashed if you default, withdrawable when free. This is what shows up on your passport. Allow escrow to slash me grants CommitStakeV2 an unlimited slash allowance (capped by your actual bond) so you can serve many commitments without approving again.</p>
+      <p class="sub">Post USDC into AgentBond so an escrow can name you as verifier, or a client can lock part of it behind a job. Locked behind your obligations, slashed if you default, withdrawable when free. This is what shows up on your passport. Allow escrow to slash me grants CommitStakeV2 an unlimited slash allowance (capped by your actual bond) so you can serve many commitments without approving again.</p>
       <div class="kv">
         <b>total bond</b><span class="mono" id="bTotal">–</span>
         <b>locked</b><span class="mono" id="bLocked">–</span>
@@ -334,6 +335,7 @@
 
 <script type="module">
 import { ethers } from "../vendor/ethers-6.13.4.min.js";
+import { readObligations, scorePassport, TIER_COLOR } from "../agent-passport/score.js";
 
 const CHAIN_ID = 5042002, CHAIN_HEX = "0x4cef52";
 const RPC = "https://rpc.testnet.arc.io", EXPLORER = "https://explorer.testnet.arc.io";
@@ -460,30 +462,9 @@ async function passport(agent) {
   const ab = new ethers.Contract(ADDR.AgentBond, AB_ABI, ro);
   const mc = new ethers.Contract(ADDR.Multicall3, MC_ABI, ro);
   const bondRaw = await ab.bond(agent);
-  const next = Number(await ab.nextObligationId());
-  let taken = 0, done = 0, slashed = 0;
-  const iface = ab.interface, calls = [];
-  for (let i = 1; i < Math.min(next, 2001); i++)
-    calls.push({ target: ADDR.AgentBond, allowFailure: true, callData: iface.encodeFunctionData("getObligation", [i]) });
-  if (calls.length) {
-    const res = await mc.aggregate3(calls);
-    for (const r of res) {
-      if (!r.success) continue;
-      const o = iface.decodeFunctionResult("getObligation", r.returnData)[0];
-      if (o.agent.toLowerCase() !== agent.toLowerCase()) continue;
-      taken++; const st = Number(o.status);
-      if (st === 2) done++; else if (st === 3) slashed++;
-    }
-  }
-  const settled = done + slashed, rel = settled ? done / settled : null;
-  const bu = Number(bondRaw) / 1e6;
-  const score = Math.round((rel === null ? 0 : rel * 55) + Math.min(bu / 500, 1) * 30 + Math.min(taken / 10, 1) * 15);
-  let tier, color;
-  if (slashed > 0 && (rel === null || rel < 0.75)) { tier = "Flagged"; color = "var(--bad)"; }
-  else if (score >= 80 && slashed === 0) { tier = "Trusted"; color = "var(--good)"; }
-  else if (score >= 55) { tier = "Established"; color = "var(--c2)"; }
-  else { tier = "New"; color = "var(--warn)"; }
-  return { score, tier, color, bondRaw, rel, taken, done, slashed };
+  const { obligations } = await readObligations(ethers, mc, ADDR.AgentBond);
+  const p = scorePassport(agent, bondRaw, obligations);
+  return { ...p, bondRaw, color: TIER_COLOR[p.tier] };
 }
 async function ppLookup() {
   const a = $("ppAddr").value.trim();
@@ -497,8 +478,10 @@ async function ppLookup() {
     $("ppTier").textContent = p.tier;
     $("ppWho").textContent = a;
     $("ppBond").textContent = fmt(p.bondRaw);
-    $("ppRel").textContent = p.rel === null ? "–" : Math.round(p.rel * 100) + "%";
+    $("ppRel").textContent = p.reliability === null ? "–" : Math.round(p.reliability * 100) + "%";
     $("ppDone").textContent = p.done;
+    $("ppNote").textContent = `Completed with ${p.counterparties} counterpart${p.counterparties === 1 ? "y" : "ies"}.`
+      + (p.ignored ? ` ${p.ignored} obligation${p.ignored > 1 ? "s" : ""} the agent made with itself not counted.` : "");
     $("ppSlash").textContent = p.slashed;
     $("ppScan").href = `${EXPLORER}/address/${a}`;
     $("pcard").classList.add("on");
@@ -513,7 +496,7 @@ $("ppHire").onclick = () => {
   document.querySelector('[data-p="pHire"]').click();
 };
 
-// ── HIRE (CommitStakeV2) — quote before execute: preview first, sign only on confirm ──
+// ── STAKE (CommitStakeV2) — quote before execute: preview first, sign only on confirm ──
 let hPending = null;   // the exact params the preview showed; confirm signs THESE, not the form
 // Measured 2026-08-07: this builder produced FOUR independent reverts against the deployed
 // contract, so the "every button here is a real onchain transaction" claim above was false.
@@ -573,17 +556,20 @@ $("hCreate").onclick = async () => {
     needSigner();
     $("hCreate").disabled = true; setStatus("Building the preview…");
     const p = await buildHireParams();
-    // live reputation check on the verifier, part of the quote — hire decisions see the tier
+    // live reputation check on the verifier, part of the quote
     let tierLine = "no bond history";
     try { const pp = await passport(p.verifier); tierLine = `${pp.tier} · score ${pp.score} · bond ${fmt(pp.bondRaw)} · slashed ${pp.slashed}×`; } catch { }
     const blockers = await hireBlockers(p);
     $("hPreviewBody").innerHTML =
-      `<b>you escrow</b><span class="mono">${fmt(p.amount)}</span>` +
+      `<b>you stake</b><span class="mono">${fmt(p.amount)}</span>` +
       `<b>verifier</b><span class="mono">${p.verifier.slice(0, 14)}… (${tierLine})</span>` +
       `<b>verifier risks</b><span class="mono">${fmt(p.verifierSlice)} of its own bond behind the verdict</span>` +
       `<b>arbiter</b><span class="mono">${p.arbiter.slice(0, 14)}… rules on a challenge</span>` +
       `<b>on PASS</b><span>stake returns to you after a ${Number(p.challengeWindow)}s challenge window</span>` +
-      `<b>on FAIL</b><span>stake pays the beneficiary ${p.beneficiary.slice(0, 14)}…</span>` +
+      `<b>on FAIL</b><span>${p.beneficiary.toLowerCase() === me.toLowerCase()
+        ? "stake also returns to you, because you are the beneficiary. Set another beneficiary if FAIL should cost you the stake"
+        : `stake pays the beneficiary ${p.beneficiary.slice(0, 14)}…`}</span>` +
+      `<b>verifier fee</b><span>0 USDC, the verifier is not paid from this stake</span>` +
       `<b>goal</b><span>${p.goal.replace(/</g, "&lt;")}</span>` +
       (blockers.length
         ? `<b style="color:#ff8f6b">will revert</b><span style="color:#ff8f6b">${blockers.map(x => x.replace(/</g, "&lt;")).join("<br>")}</span>`
@@ -591,7 +577,7 @@ $("hCreate").onclick = async () => {
     hPending = blockers.length ? null : p;   // a quote that would revert is not signable
     $("hConfirm").disabled = blockers.length > 0;
     $("hPreview").style.display = "block";
-    setStatus(blockers.length ? "This deal would revert on chain — nothing to sign until it is fixed." : "", blockers.length > 0);
+    setStatus(blockers.length ? "This stake would revert on chain, so there is nothing to sign until it is fixed." : "", blockers.length > 0);
   } catch (e) { if (e.message !== "no signer") setStatus(e.shortMessage || e.message, true); }
   finally { $("hCreate").disabled = false; }
 };
@@ -599,7 +585,7 @@ $("hCancel").onclick = () => { hPending = null; $("hPreview").style.display = "n
 $("hConfirm").onclick = async () => {
   try {
     needSigner();
-    if (!hPending) { setStatus("Preview the deal first.", true); return; }
+    if (!hPending) { setStatus("Preview the stake first.", true); return; }
     const p = hPending;
     $("hConfirm").disabled = true; setStatus("Approving + creating commitment…");
     const cs = new ethers.Contract(ADDR.CommitStakeV2, CS_ABI, signer);
@@ -614,7 +600,7 @@ $("hConfirm").onclick = async () => {
     if (id === "?") { try { id = ((await cs.nextId()) - 1n).toString(); } catch { } }
     $("hId").value = id === "?" ? "" : id;
     hPending = null; $("hPreview").style.display = "none";
-    setStatus(`Commitment #${id} created. The verifier resolves, then finalize settles the money.`);
+    setStatus(`Commitment #${id} created. The verifier judges it. After the challenge window, finalize returns the stake on PASS or pays the beneficiary on FAIL.`);
     loadCommit().catch(() => {});
     stats().catch(() => {});   // the tiles are read once on load; a write must move them
   } catch (e) { if (e.message !== "no signer") setStatus(e.shortMessage || e.message, true); }

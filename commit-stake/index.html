@@ -423,7 +423,7 @@
       <h3>How CommitStake works</h3>
       <div class="step"><div class="num">1</div><div><b>Stake.</b> You lock USDC behind a goal, naming a verifier (who judges it) and a beneficiary (who gets the funds if you fail).</div></div>
       <div class="step"><div class="num">2</div><div><b>Resolve.</b> Before the deadline the verifier marks <b>pass</b> (stake unlocked for you) or <b>fail</b> (stake slashed to the beneficiary).</div></div>
-      <div class="step"><div class="num">3</div><div><b>Claim or slash.</b> On pass, you claim your stake back. If the verifier stays silent past the deadline, <b>anyone</b> can trigger the slash, they can't grief you by going quiet.</div></div>
+      <div class="step"><div class="num">3</div><div><b>Claim or slash.</b> On pass, you claim your stake back. On fail, the stake goes to the beneficiary. If the verifier stays silent past the deadline, <b>anyone</b> can trigger the slash and the whole stake goes to the beneficiary, so pick a verifier who will answer.</div></div>
       <p style="margin-top:18px; border-left:2px solid var(--c2); padding-left:12px;"><b>The verifier can be an AI agent.</b> Bond it with <b>AgentBond</b> so it has slashable skin in the game, and pay its verification fee over a <b>StreamPay</b> stream, that's how the full stack composes: CommitStake is the first app built on the two primitives.</p>
       <p style="margin-top:18px;">No owner, no admin keys, no protocol fee. It's a public building block, language tests, fitness goals, code challenges, accountability bets. Built on Arc, where USDC is the gas token.</p>
     </div>

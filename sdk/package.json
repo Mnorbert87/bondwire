@@ -1,7 +1,7 @@
 {
   "name": "bondwire-sdk",
   "version": "0.4.1",
-  "description": "Tiny ethers v6 SDK for Bondwire on Arc testnet: AgentBond (reputation backed trust), StreamPay (continuous USDC settlement), CommitStakeV2 (bonded verifier escrow, pay only on verified PASS) and the Agent Passport reputation score.",
+  "description": "Tiny ethers v6 SDK for Bondwire on Arc testnet: AgentBond (reputation backed trust), StreamPay (continuous USDC settlement), CommitStakeV2 (a stake judged by a bonded verifier: PASS returns it to the staker, FAIL pays the beneficiary) and the Agent Passport score.",
   "type": "module",
   "main": "bondwire.js",
   "module": "bondwire.js",

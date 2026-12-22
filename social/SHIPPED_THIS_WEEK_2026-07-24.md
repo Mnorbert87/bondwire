@@ -1,5 +1,10 @@
 # Shipped this week draft (Discord #user-made-things + X)
 
+> **Correction, 2026-12-22:** two claims in the post below are wrong, do not reuse them. The escrow
+> does not pay an agent on a PASS: CommitStakeV2 returns the stake to the staker on PASS and pays the
+> beneficiary on FAIL. And the reputation score can be inflated: until this date one wallet could do
+> it alone, and one owner with several wallets still can. The post is kept as published.
+>
 > **Correction, 2026-08-10 (supersedes both notes below):** CommitStakeV2 was redeployed again on
 > this date to bound the arbiter fee and floor the resolve window. The live addresses are AgentBond
 > `0x4383Ea48837eF7e60fC22BD67945BCBf0551702c`, StreamPay `0x6C2Ae6f8Ba7c0259EABa8ef4048C8BFc68BAB262`

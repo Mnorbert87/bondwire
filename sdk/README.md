@@ -4,7 +4,8 @@ A tiny [ethers v6](https://docs.ethers.org/v6/) wrapper over the **Bondwire** st
 [`AgentBond`](https://bondwire.dev/agent-bond/) (reputation backed
 trust), [`StreamPay`](https://bondwire.dev/stream-pay/)
 (continuous USDC settlement) and [`CommitStakeV2`](https://bondwire.dev/bonded-verifier/)
-(bonded verifier escrow, pay only on verified PASS), deployed on **Arc testnet**
+(a stake judged by a bonded verifier: PASS returns it to the staker, FAIL pays the
+beneficiary), deployed on **Arc testnet**
 (chain `5042002`). Includes the Agent Passport reputation score as a single call.
 
 Addresses, chain id, and USDC's 6 decimals are baked in. You pass human USDC amounts
@@ -28,7 +29,8 @@ cp bondwire/sdk/bondwire.js .
 > with the unbounded `arbiterFee` leverage described in THREAT_MODEL §12, and it is not what
 > this repo points at any more. The version here is 0.4.1. 0.4.0 brought the new address, plus
 > `commit()` now names `DEADLINE_TOO_SOON` and `ARBITER_FEE_TOO_LARGE` before signing instead of
-> letting Arc return a reasonless revert. 0.4.1 changes only the default endpoints, because the
+> letting Arc return a reasonless revert. 0.4.1 changes the default endpoints and the Agent Passport
+> score (see below, published copies up to 0.4.0 still compute the old one). The endpoints, because the
 > old RPC host `rpc.testnet.arc.network` stopped resolving (measured 2026-12-12): the defaults
 > are now `https://rpc.testnet.arc.io`, `wss://rpc.testnet.arc.io` and
 > `https://explorer.testnet.arc.io`. Addresses and ABI are the same as in 0.4.0. A 0.4.0 copy
@@ -102,13 +104,16 @@ const ro  = Bondwire.readOnly();              // read straight off the public RP
 
 ### CommitStakeV2, bonded verifier escrow
 
-Pay only on verified PASS: the staker escrows USDC, an AgentBond bonded verifier posts
-the verdict with its own money locked behind it, a challenge window plus optional
-arbiter keep everyone honest. Try it live: [bonded verifier dApp](https://bondwire.dev/bonded-verifier/).
+The staker locks its own USDC behind a goal and a verifier with an AgentBond bond judges it.
+PASS returns the stake to the staker. FAIL pays the beneficiary. If the verifier never answers,
+the stake returns to the staker once anyone calls `slashVerifierExpired`. The harmed side can
+challenge a verdict, and the named arbiter rules. The verifier earns only the optional
+`feeDeposit`, never the stake, so this is not a way to pay a worker on delivery. For that, use
+StreamPay. Try it live: [bonded verifier dApp](https://bondwire.dev/bonded-verifier/).
 
 | Method | What it does |
 |---|---|
-| `commit({ verifier, beneficiary, amount, ... })` | Escrow USDC behind a verified outcome → `{ id, receipt }` (approves USDC for you, safe defaults for window/bond/deadline). |
+| `commit({ verifier, beneficiary, amount, ... })` | Lock your own stake behind a goal: back to you on PASS, to `beneficiary` on FAIL → `{ id, receipt }` (approves USDC for you, safe defaults for window/bond/deadline). |
 | `resolveCommitment(id, passed)` | *(verifier)* Post the verdict. |
 | `challengeCommitment(id)` | Dispute a verdict inside the window (escrows the challenge bond). |
 | `arbitrateCommitment(id, overturn)` | *(arbiter)* Uphold or overturn a challenged verdict. |
@@ -129,13 +134,25 @@ but the verifier's locked bond pays for them, so they cannot run away.
 
 ```js
 const pass = await arc.passport("0xAgent...");
-// { score: 55, tier: "Established", bond: { usdc: "37.0" }, reliability: 0.8,
-//   obligations: { taken: 6, done: 4, slashed: 1, active: 1 }, slashedTotal: {...} }
+// { score: 63, tier: "Established", bond: { usdc: "50.0" }, reliability: 1, counterparties: 3,
+//   obligations: { taken: 6, done: 6, slashed: 0, active: 0, ignored: 0 },
+//   points: { reliability: 55, bond: 3, track: 4.5 }, slashedTotal: {...}, truncated: false }
 ```
 
-Money backed reputation recomputed live from AgentBond in one Multicall3 round trip.
-Same math as the hosted [Agent Passport](https://bondwire.dev/agent-passport/):
-reliability (0 to 55) + bond depth (0 to 30) + track record (0 to 15); a slash flags the agent.
+Recomputed live from AgentBond and CommitStakeV2 through Multicall3, with the same code as the
+hosted [Agent Passport](https://bondwire.dev/agent-passport/):
+
+- **Reliability (0 to 55):** completed / (completed + slashed), by number and by USDC amount, the
+  lower of the two. It counts in full from three counterparties. A counterparty counts in full
+  from 5 USDC of completed obligations, and in proportion below that.
+- **Bond depth (0 to 30):** current bond, capped at 500 USDC.
+- **Track record (0 to 15):** counterparties weighted the same way, capped at 10.
+- **Tiers:** Flagged (slashed, and reliability under 75%), Trusted (80 or more and never slashed),
+  Established (55 or more), New (everything else).
+
+Obligations where the agent is its own enforcer, creditor, staker or beneficiary are ignored and
+reported in `obligations.ignored`. The chain does not show who owns a wallet, so one owner with
+several wallets can still raise a score. Use it as a first filter.
 
 ### Helpers
 

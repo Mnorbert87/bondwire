@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased: what the stake does, and the Agent Passport score
+
+No contract changed. Two statements on the site and in the package descriptions were wrong.
+
+- The pages said the CommitStakeV2 escrow pays only on a verified PASS. It does the opposite: PASS
+  returns the stake to the staker, FAIL pays the beneficiary. All current copy now says so.
+- One wallet could make deals with itself, directly on AgentBond or through CommitStakeV2, and reach
+  Established. The score now ignores those obligations, weights by amount and by distinct
+  counterparties, and is one piece of code in `agent-passport/score.js` with an identical copy in
+  `sdk/bondwire.js` (`sdk/test.passport.mjs` compares them). Scores change: the demo agent went from
+  71 to 3 on 2026-12-22, because 13 of its 14 obligations were with itself. `passport()` in the SDK
+  also returns `counterparties`, `points`, `truncated` and `obligations.ignored`.
+- The bonded verifier page now lets you finalize after the arbiter deadline has passed, and asks
+  before Step 0 deposits a bond a second time.
+
 ## 2026-12-22: Arc testnet endpoints, SDK 0.4.1
 
 The old RPC host `rpc.testnet.arc.network` no longer resolves. The SDK defaults, the dApp

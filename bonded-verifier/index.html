@@ -113,17 +113,18 @@
 
   <div class="card">
     <h2>Step 1 · Create a staked commitment</h2>
+    <p class="note" style="margin-top:0">You lock your own USDC behind a goal. PASS returns it to you. FAIL pays the beneficiary. If you leave the beneficiary empty it is you, so the stake comes back either way. The verifier is not paid from the stake, and this page sets its fee to 0.</p>
     <div class="grid2">
-      <div class="fld"><label>Verifier (bonded wallet)</label><input id="verifier" placeholder="0x… (defaults to you)" /></div>
-      <div class="fld"><label>Beneficiary (paid if agent defaults)</label><input id="beneficiary" placeholder="0x… (defaults to you)" /></div>
+      <div class="fld"><label>Verifier (bonded wallet, judges the goal)</label><input id="verifier" placeholder="0x… (defaults to you)" /></div>
+      <div class="fld"><label>Beneficiary (receives your stake on FAIL)</label><input id="beneficiary" placeholder="0x… (defaults to you)" /></div>
       <div class="fld"><label>Arbiter (rules on a challenge)</label><input id="arbiter" placeholder="0x… required — not you, the verifier or the beneficiary" /></div>
-      <div class="fld"><label>Stake amount (USDC)</label><input id="amount" value="10" /></div>
+      <div class="fld"><label>Your stake (USDC)</label><input id="amount" value="10" /></div>
       <div class="fld"><label>Verifier slice (USDC, slashable)</label><input id="slice" placeholder="auto — sized by the contract" /></div>
       <div class="fld"><label>Challenge bond (USDC)</label><input id="chBond" placeholder="auto — sized by the contract" /></div>
       <div class="fld"><label>Arbiter fee (USDC)</label><input id="arbFee" value="0.5" /></div>
       <div class="fld"><label>Challenge window (seconds)</label><input id="chWin" value="120" /></div>
     </div>
-    <div class="fld" style="margin-top:6px"><label>Goal / deliverable</label><input id="goal" value="Deliver the research brief agreed off-chain" /></div>
+    <div class="fld" style="margin-top:6px"><label>Goal you stake on</label><input id="goal" value="I deliver the research brief agreed offchain" /></div>
     <div class="row" style="margin-top:12px"><button id="btnCreate">Approve stake + create commitment</button>
       <span class="note">verifier deadline +65 min (the contract floor is 1h), arbiter deadline +1h from challenge, fee stream off for this demo.</span></div>
   </div>
@@ -181,6 +182,7 @@ const CS_ABI = [
 const BOND_ABI = [
   "function deposit(uint256 amount)",
   "function setSlashAllowance(address enforcer, uint256 amount)",
+  "function bond(address) view returns (uint256)",
   "function freeBondOf(address) view returns (uint256)",
 ];
 const ERC20_ABI = [
@@ -286,9 +288,15 @@ async function done(d){ d.querySelector(".muted").textContent="✓ confirmed"; d
 
 $("btnBond").onclick = async ()=>{ if(!need())return;
   try{ const amt = toU($("bondAmt").value);
-    await ensureApprove(ADDR.AgentBond, amt);
     const b = new ethers.Contract(ADDR.AgentBond, BOND_ABI, signer);
-    let tx = await b.deposit(amt); let d=logTx("AgentBond.deposit", tx.hash); await tx.wait(); await done(d);
+    let tx, d;
+    // Step 0 gets run again, to accept an arbiter or after a rejected signature. Never put a
+    // second deposit in without asking: Cancel skips the money and runs the other two legs.
+    const have = await new ethers.Contract(ADDR.AgentBond, BOND_ABI, await readOnly()).bond(me);
+    if(have === 0n || confirm(`This wallet already has a bond of ${usdc(have)} USDC.\n\nOK: deposit another ${usdc(amt)} USDC.\nCancel: keep the bond as it is, and only set the allowance and accept the arbiter.`)){
+      await ensureApprove(ADDR.AgentBond, amt);
+      tx = await b.deposit(amt); d=logTx("AgentBond.deposit", tx.hash); await tx.wait(); await done(d);
+    }
     tx = await b.setSlashAllowance(ADDR.CommitStakeV2, ethers.MaxUint256); d=logTx("setSlashAllowance CommitStakeV2", tx.hash); await tx.wait(); await done(d);
     // Third leg of verifier setup, and the one that was missing: create() checks
     // arbiterApproved[verifier][arbiter], and only the VERIFIER can set it. Bonding without it
@@ -305,7 +313,7 @@ $("btnBond").onclick = async ()=>{ if(!need())return;
         tx = await cs.approveArbiter(arb, true); d=logTx("approveArbiter "+arb.slice(0,10)+"…", tx.hash); await tx.wait(); await done(d);
       }
     } else {
-      alert("Bond posted. Fill the Arbiter field and run Step 0 again to accept an arbiter — create() reverts without it.");
+      alert("Bond and allowance are set. One thing is missing: fill the Arbiter field in Step 1 and run Step 0 again to accept that arbiter, because create() reverts without it. When it asks about another deposit, press Cancel.");
     }
   }catch(e){ alert("Failed: "+(e.shortMessage||e.message)); }
 };
@@ -417,7 +425,14 @@ async function whyBlocked(label, id){
       const left = Math.ceil((opens - Date.now())/1000);
       if(left > 0) return `The challenge window is still open, which is the point of it. Finalize unlocks in ${left}s, at ${new Date(opens).toLocaleTimeString()}.`;
     }
-    if(st === 3) return `Commitment #${id} is under challenge. The arbiter rules first, or its deadline has to pass.`;
+    if(st === 3){
+      // finalize() settles a challenged commitment once the arbiter deadline has passed without a
+      // ruling (strictly after, CommitStakeV2.sol:664). Chain time, not this clock: refusing here
+      // on a slow clock would block the only way out.
+      const opens = Number(c.challengedAt) + Number(c.arbiterDeadline);
+      const now = (await (await readOnly()).getBlock("latest")).timestamp;
+      if(now <= opens) return `Commitment #${id} is under challenge. The arbiter can rule until ${new Date(opens*1000).toLocaleString()}. After that, finalize settles it with the original verdict.`;
+    }
   }
   return null;
 }
@@ -448,7 +463,7 @@ $("aFinalize").onclick    = action(labelled("finalize", async (cs,id)=>({tx:awai
 refresh(); setInterval(refresh, 15000);
 
 // Deep link from the Agent Passport: ?verifier=0x… (and optional &beneficiary=0x…) prefill the
-// hire form, so "check the passport, then hire with a bonded escrow" is one click.
+// create form, so "check the passport, then name the agent as verifier" is one click.
 try {
   const q = new URLSearchParams(location.search);
   const v = q.get("verifier"), b = q.get("beneficiary");

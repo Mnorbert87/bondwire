@@ -26,7 +26,7 @@ where Bondwire differs, is set out in [PRIOR_ART.md](./PRIOR_ART.md).
 
 - **Hub:** https://bondwire.dev/
 - **Use case, hire an AI service agent:** https://bondwire.dev/use-case/
-- **Bonded verifier (live CommitStakeV2 flow):** https://bondwire.dev/bonded-verifier/ , create a staked commitment, verifier resolves, challenge window, arbiter rules, finalize. Every step is a real MetaMask tx confirmed on arcscan.
+- **Bonded verifier (live CommitStakeV2 flow):** https://bondwire.dev/bonded-verifier/ , create a staked commitment, verifier resolves, challenge window, arbiter rules, finalize. PASS returns the stake to the staker, FAIL pays the beneficiary. Every step is a real MetaMask tx confirmed on arcscan.
 - **AgentBond:** https://bondwire.dev/agent-bond/
 - **StreamPay:** https://bondwire.dev/stream-pay/
 - **x402 pay-per-call demo (runnable):** [`x402-demo/`](./x402-demo/), agent pays an API over HTTP `402`, settled per second on StreamPay. [Verified tx transcript](./x402-demo/SAMPLE_RUN.md).
@@ -98,6 +98,12 @@ question open: when a **verifier** vouches for an agent's work and is wrong, by 
 collusion, who eats the cost? `CommitStakeV2` is the mechanism that answers it, and it writes **zero
 new custody code**: it drives `AgentBond`'s slash allowance and opens a `StreamPay` fee stream itself.
 It is the composability thesis made executable, a mechanism built *on* the two primitives, not beside them.
+
+**Who gets the stake.** The staker locks its own USDC behind a goal. PASS returns it to the staker,
+FAIL pays the beneficiary, and if the verifier never answers it returns to the staker. A challenged
+verdict goes to the arbiter, and if the arbiter stays silent the original verdict stands. The verifier
+can earn an optional fee stream, never the stake. So this is a commitment stake, not a payment to a
+worker on delivery. Paying for work is what `StreamPay` does.
 
 Three claims, each backed by something you can re-run:
 
@@ -424,7 +430,7 @@ directly, from inside its own tool loop** — no frontend, no wallet UI.
 | Read-only | What it answers |
 |---|---|
 | `bondwire_stats` | live counters: obligations, streams, commitments, USDC escrowed |
-| `bondwire_passport` | **Agent Passport** — score, tier, bond depth, slash history for any address |
+| `bondwire_passport` | **Agent Passport** — score, tier, bond depth, slash history for any address. Ignores deals an agent made with itself; one owner with several wallets can still raise a score |
 | `bondwire_bond_status` | total / locked / free bond and the escrow's slash allowance |
 | `bondwire_commitment` | decoded state of one bonded-verifier commitment |
 
@@ -439,7 +445,7 @@ Read-only tools need no key. The value-moving ones need `AGENT_PRIVATE_KEY` — 
 
 > Not to be confused with **Arc's own MCP server**, mentioned further down under what Circle
 > already ships. That one is Circle's; this one is ours, and it is the piece that turns three
-> contracts into something an autonomous agent can actually hire another agent through.
+> contracts into something an autonomous agent can read and use from its own tool loop.
 
 ## Repository layout
 
@@ -452,7 +458,7 @@ bondwire/
 ├── use-case/               # "Hire an AI service agent" walkthrough (index.html)
 ├── bonded-verifier/        # the full CommitStakeV2 flow, live (create → resolve → challenge → finalize)
 ├── app/                    # the combined dApp shell
-├── agent-passport/         # money-backed reputation lookup for any agent address
+├── agent-passport/         # bond, completion and slash history score for any agent address
 ├── ledger/                 # on-chain activity ledger, read straight from the RPC
 ├── sdk/                    # ethers v6 SDK (bond + stream in ~10 lines)
 ├── mcp/                    # bondwire-mcp: the MCP server an LLM agent calls from its own tool loop

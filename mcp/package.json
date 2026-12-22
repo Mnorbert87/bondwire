@@ -1,7 +1,7 @@
 {
   "name": "bondwire-mcp",
   "version": "0.1.0",
-  "description": "MCP server for the Bondwire trust stack on Arc testnet: check any agent's money backed reputation (Agent Passport), post a bond, and open bonded verifier escrows that pay only on verified PASS. Quote before execute on every value moving tool.",
+  "description": "MCP server for the Bondwire trust stack on Arc testnet: read any agent's bond and slash history (Agent Passport), and lock a stake that a bonded verifier judges. PASS returns the stake to the staker, FAIL pays the beneficiary. Quote before execute on every value moving tool.",
   "type": "module",
   "bin": {
     "bondwire-mcp": "server.mjs"

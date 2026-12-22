@@ -8,7 +8,10 @@ Backed by the live, ownerless, source-verified Bondwire contracts on Arc testnet
 [AgentBond](https://explorer.testnet.arc.io/address/0x4383Ea48837eF7e60fC22BD67945BCBf0551702c)
 (slashable trust bonds) and
 [CommitStakeV2](https://explorer.testnet.arc.io/address/0x548532aa4B59598188D49b3e74Fdf27aaE127bb6)
-(bonded verifier escrow, pay only on verified PASS).
+(a stake judged by a bonded verifier: PASS returns it to the staker, FAIL pays the beneficiary).
+
+The verifier or a worker is not paid from that stake. The passport ignores obligations an agent
+made with itself, but one owner with several wallets can still raise a score.
 
 ## Tools
 
@@ -16,7 +19,7 @@ Read only (no key needed):
 
 | Tool | What it answers |
 |---|---|
-| `bondwire_passport` | What is this agent's word worth in burnable USDC? Score, tier, slash history. |
+| `bondwire_passport` | How much USDC does this agent have at risk, and was it ever slashed? Score, tier, history. |
 | `bondwire_bond_status` | Bond breakdown: total, locked, free, escrow allowance. |
 | `bondwire_commitment` | Full state of one escrowed commitment. |
 | `bondwire_stats` | Live counters of the whole stack. |
@@ -25,7 +28,7 @@ Value moving (need `AGENT_PRIVATE_KEY`, an Arc **testnet** burner):
 
 | Tool | What it does |
 |---|---|
-| `bondwire_commit_quote` | Quote a bonded escrow, including a live passport check on the verifier. Signs nothing. |
+| `bondwire_commit_quote` | Quote a stake judged by a bonded verifier, including a live passport check on the verifier. Signs nothing. |
 | `bondwire_commit_execute` | Signs exactly the quoted params. Requires `confirmed: true` + the `previewId`. |
 | `bondwire_resolve` | Verifier posts the verdict its own bond stands behind. |
 | `bondwire_finalize` | Settles a commitment after the challenge window. |

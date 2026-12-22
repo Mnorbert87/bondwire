@@ -72,6 +72,9 @@ jobs:
       - name: Compare every SDK fragment to the compiled artifact
         run: node sdk/test.abi-conformance.mjs
 
+      - name: Agent Passport score cases, and that the page and SDK copies match (no network)
+        run: npm run test:passport
+
   # The MCP server is the Track 4 surface — the tools an agent calls in its own loop — and it
   # had no automated coverage at all until 2026-08-08. That absence, not any single bug, is
   # the finding: `bondwire_commitment` shipped returning "Do not know how to serialize a

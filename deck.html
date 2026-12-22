@@ -193,7 +193,7 @@
     <div class="card">
       <div class="role">Mechanism</div>
       <h3>CommitStakeV2</h3>
-      <p>Pay only on verified PASS. The verifier posts its verdict with its own bond slice locked behind it. A challenge window and an optional arbiter give recourse. Lying costs real money.</p>
+      <p>A stake judged by a bonded verifier. PASS returns it to the staker, FAIL pays the beneficiary. A slice of the verifier's own bond is locked behind the verdict, and a named arbiter rules on a challenge.</p>
       <p style="margin-top:12px;"><code>0x548532aa…127bb6</code></p>
     </div>
   </div>
@@ -232,13 +232,13 @@
     <div class="step"><div class="n">02</div><div class="t">Get hired</div><div class="d">A counterparty reads the bond and prices the risk before any work starts.</div><div class="who">off chain</div></div>
     <div class="step"><div class="n">03</div><div class="t">Lock collateral</div><div class="d">An agent authorized enforcer locks a slice behind the job as an obligation.</div><div class="who">AgentBond</div></div>
     <div class="step"><div class="n">04</div><div class="t">Get paid per second</div><div class="d">A stream runs while the work runs. The recipient withdraws any time.</div><div class="who">StreamPay</div></div>
-    <div class="step"><div class="n">05</div><div class="t">Verified PASS</div><div class="d">A bonded verifier posts the verdict with its own slice at risk. Challenge window, then arbiter.</div><div class="who">CommitStakeV2</div></div>
+    <div class="step"><div class="n">05</div><div class="t">Verdict</div><div class="d">A bonded verifier posts the verdict with its own slice at risk. Challenge window, then arbiter.</div><div class="who">CommitStakeV2</div></div>
     <div class="step"><div class="n">06</div><div class="t">Release or slash</div><div class="d">Fulfilled releases the bond. Default routes it to the creditor. A lie burns the verifier's slice.</div><div class="who">composed</div></div>
   </div>
   <div class="two" style="margin-top:34px;">
     <div>
-      <h3>Distinct wallets, not self dealing</h3>
-      <p class="sub" style="font-size:15px;">Agent, verifier and arbiter are separate addresses on chain, and the bond is never resolved by the party it belongs to. On the live AgentBond, obligation #1 was released by its enforcer and #2 was slashed, sending 1.5 USDC to the creditor. Here the enforcer and the creditor are the same address because the enforcer is CommitStakeV2 itself, which is what routes a default to the harmed side. The agent cannot release or slash its own bond.</p>
+      <h3>Who can settle a bond</h3>
+      <p class="sub" style="font-size:15px;">The enforcer the agent approved settles the bond. On the live AgentBond, obligation #1 was released by its enforcer and #2 was slashed, sending 1.5 USDC to the creditor. Here the enforcer and the creditor are the same address because the enforcer is CommitStakeV2 itself, which is what routes a default to the harmed side. AgentBond also lets an agent approve itself as enforcer, and some demo runs did that, so the Agent Passport ignores obligations an agent made with itself.</p>
     </div>
     <div>
       <h3>Nine terminal outcomes, all invariant tested</h3>

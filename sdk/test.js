@@ -53,12 +53,11 @@ test("passport: demo agent scores with the documented math", async () => {
   assert.ok(["Trusted", "Established", "New", "Flagged"].includes(p.tier), "known tier");
   assert.ok(p.obligations.taken >= p.obligations.done + p.obligations.slashed, "tally consistent");
   assert.equal(typeof p.bond.usdc, "string");
-  // recompute the score from the returned components — the SDK must agree with itself
-  const settled = p.obligations.done + p.obligations.slashed;
-  const rel = settled > 0 ? p.obligations.done / settled : null;
-  const bu = Number(p.bond.raw) / 1e6;
-  const expected = Math.round((rel === null ? 0 : rel * 55) + Math.min(bu / 500, 1) * 30 + Math.min(p.obligations.taken / 10, 1) * 15);
-  assert.equal(p.score, expected, "score matches its own components");
+  // The score must be the sum of the points it reports. The formula itself is tested offline in
+  // test.passport.mjs.
+  assert.equal(p.score, Math.round(p.points.reliability + p.points.bond + p.points.track), "score matches its own points");
+  // One wallet played every role in these demo runs, so they must not count (measured 2026-12-22).
+  assert.ok(p.obligations.ignored >= 13, "self dealt obligations are ignored");
 });
 
 test("units: human to micro USDC round trip", () => {

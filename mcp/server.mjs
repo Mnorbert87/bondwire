@@ -3,8 +3,9 @@
 //
 // Where other agent tooling moves value (swap, bridge, send), this server answers the
 // question that comes BEFORE the payment: can you trust the agent you are about to pay?
-// Tools: Agent Passport (money backed reputation), bond management, and bonded verifier
-// escrows on the live CommitStakeV2 (pay only on verified PASS).
+// Tools: Agent Passport (bond and slash history), bond status, and stakes judged by a bonded
+// verifier on the live CommitStakeV2 (PASS returns the stake to the staker, FAIL pays the
+// beneficiary).
 //
 // Safety model (quote before execute): every value moving tool is split into a quote
 // tool (returns a previewId + human summary, signs nothing) and an execute tool that
@@ -76,7 +77,7 @@ server.tool(
 
 server.tool(
   "bondwire_passport",
-  "Agent Passport: portable, money backed reputation for any agent address, recomputed live from the AgentBond contract. Returns score (0..100), tier (Trusted / Established / New / Flagged), bond depth, reliability and slash history. Call this BEFORE hiring or paying an agent.",
+  "Agent Passport: bond and settlement history of any agent address, recomputed live from chain. Returns score (0..100), tier (Trusted / Established / New / Flagged), bond, reliability, number of counterparties and slash history. Obligations the agent made with itself are ignored. One owner with several wallets can still raise a score, so it is a first filter and not proof of independence. Call this BEFORE relying on or paying an agent.",
   { agent: z.string().describe("0x agent address to look up") },
   async ({ agent }) => {
     try {
@@ -134,14 +135,14 @@ server.tool(
 
 server.tool(
   "bondwire_commit_quote",
-  "QUOTE a bonded verifier escrow: you escrow USDC that pays out only on a verified PASS; the verifier's own bond slice is locked behind its verdict. Returns a previewId and a human summary INCLUDING a live passport check on the verifier. Signs nothing. Follow with bondwire_commit_execute after the user confirms.",
+  "QUOTE a stake judged by a bonded verifier: you lock your own USDC behind a goal. PASS returns it to you, FAIL pays the beneficiary, and it does not pay the verifier or a worker. A slice of the verifier's own bond is locked behind its verdict. Returns a previewId and a human summary INCLUDING a live passport check on the verifier. Signs nothing. Follow with bondwire_commit_execute after the user confirms.",
   {
     verifier: z.string().describe("0x address of the bonded verifier (must have an AgentBond bond + slash allowance for CommitStakeV2)"),
-    beneficiary: z.string().describe("0x address paid if the work FAILS (refund target)"),
+    beneficiary: z.string().describe("0x address that receives your stake if the verdict is FAIL"),
     arbiter: z.string().describe("0x address that decides a challenge. Required by CommitStakeV2, and it must differ from you, the verifier and the beneficiary. The VERIFIER must have accepted it via approveArbiter — this quote checks that for you."),
     amountUsdc: z.string().describe("stake amount in human USDC, e.g. \"5\""),
     verifierSliceUsdc: z.string().default("").describe("how much of the verifier's bond is locked behind the verdict. Leave empty to use the contract's own recommendedSlice(), which is the only value guaranteed to clear the strict slice > amount + fees rule."),
-    goal: z.string().default("").describe("one line description of the deliverable"),
+    goal: z.string().default("").describe("one line description of the goal you stake on"),
   },
   async ({ verifier, beneficiary, arbiter, amountUsdc, verifierSliceUsdc, goal }) => {
     try {
@@ -167,11 +168,11 @@ server.tool(
 
       const params = { verifier, beneficiary, arbiter, amount: amountUsdc, verifierSlice: slice, goal };
       const summary =
-        `You escrow ${amountUsdc} USDC on the live CommitStakeV2 (Arc testnet).\n` +
+        `You stake ${amountUsdc} USDC on the live CommitStakeV2 (Arc testnet).\n` +
         `Verifier ${verifier} — passport: ${pp ? `${pp.tier}, score ${pp.score}, bond ${pp.bond.usdc} USDC, slashed ${pp.obligations.slashed} time(s)` : "unavailable"}.\n` +
         `The verifier locks ${slice} USDC of its own bond behind the verdict${verifierSliceUsdc ? "" : " (sized by the contract)"}.\n` +
         `A challenge escalates to arbiter ${arbiter}${approved === null ? " (approval status unknown — RPC did not answer)" : approved ? " — accepted by the verifier" : ""}.\n` +
-        `On verified PASS the stake returns to you; on FAIL it pays ${beneficiary}.\n` +
+        `On PASS the stake returns to you. On FAIL it pays ${beneficiary}. The verifier is not paid from it.\n` +
         `Goal: ${goal || "(none)"}\n` +
         (blockers.length
           ? `\nWILL REVERT — do not execute until these are fixed:\n  - ${blockers.join("\n  - ")}\n`
@@ -214,7 +215,7 @@ server.tool(
 
 server.tool(
   "bondwire_resolve",
-  "Verifier side: post the verdict on a commitment (true = work passed). This is what the verifier's bond slice stands behind — a false verdict can be challenged and slashed. Requires confirmed=true. Needs AGENT_PRIVATE_KEY (the verifier's).",
+  "Verifier side: post the verdict on a commitment (true = goal met, the stake returns to the staker; false = the stake pays the beneficiary). This is what the verifier's bond slice stands behind — a false verdict can be challenged and slashed. Requires confirmed=true. Needs AGENT_PRIVATE_KEY (the verifier's).",
   { id: z.number().int().positive(), passed: z.boolean(), confirmed: z.boolean() },
   async ({ id, passed, confirmed }) => {
     try {

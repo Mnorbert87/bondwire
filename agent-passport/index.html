@@ -177,7 +177,7 @@
     <div class="pp-grid">
       <div class="cell"><div class="k">Active bond</div><div class="v"><span id="mBond">0</span> <small>USDC</small></div></div>
       <div class="cell"><div class="k">Reliability</div><div class="v" id="mRel">—</div></div>
-      <div class="cell"><div class="k">Completed</div><div class="v" id="mDone">0</div></div>
+      <div class="cell"><div class="k">Completed</div><div class="v"><span id="mDone">0</span> <small id="mCps"></small></div></div>
       <div class="cell"><div class="k">Slashed</div><div class="v" id="mSlash">0</div></div>
     </div>
     <div class="pp-breakdown">
@@ -185,26 +185,28 @@
       <div class="bar-row"><span class="lbl">Reliability</span><div class="bar-track"><div class="bar-fill" id="barRel"></div></div><span class="pts" id="ptsRel">0 / 55</span></div>
       <div class="bar-row"><span class="lbl">Bond depth</span><div class="bar-track"><div class="bar-fill" id="barBond"></div></div><span class="pts" id="ptsBond">0 / 30</span></div>
       <div class="bar-row"><span class="lbl">Track record</span><div class="bar-track"><div class="bar-fill" id="barRec"></div></div><span class="pts" id="ptsRec">0 / 15</span></div>
+      <div id="ignored" style="color:var(--faint); font-size:12px; margin-top:8px;"></div>
     </div>
     <div class="pp-foot">
       <div class="src">Source: AgentBond <code id="srcAddr"></code></div>
       <a id="explorerLink" href="#" target="_blank" style="color:var(--c2);text-decoration:none;">Verify on arcscan ↗</a>
     </div>
     <div style="padding: 16px 26px; border-top: 1px solid var(--line); text-align: center;">
-      <a id="hireLink" href="#" style="display:inline-flex; align-items:center; gap:9px; font-weight:600; font-size:14px; color:#04111f; text-decoration:none; background:linear-gradient(135deg,var(--c2),var(--c1)); padding:12px 20px; border-radius:12px; box-shadow:0 10px 28px rgba(54,160,255,0.3);">Hire this agent with a bonded escrow <span>→</span></a>
-      <div style="color:var(--faint); font-size:12px; margin-top:9px;">Opens the bonded verifier dApp with this agent prefilled. Funds release only on verified PASS; the agent's bond is on the line.</div>
+      <a id="hireLink" href="#" style="display:inline-flex; align-items:center; gap:9px; font-weight:600; font-size:14px; color:#04111f; text-decoration:none; background:linear-gradient(135deg,var(--c2),var(--c1)); padding:12px 20px; border-radius:12px; box-shadow:0 10px 28px rgba(54,160,255,0.3);">Name this agent as verifier for a stake <span>→</span></a>
+      <div style="color:var(--faint); font-size:12px; margin-top:9px;">Opens the bonded verifier dApp with this agent filled in as the verifier. You lock your own USDC behind a goal and the agent judges it. PASS returns the stake to you, FAIL pays the beneficiary. The agent is not paid from the stake. A slice of its bond is locked behind its verdict.</div>
     </div>
   </div>
 
   <div class="how">
     <h3>How the score works</h3>
-    <p>Every number comes from the deployed AgentBond contract on Arc testnet, read live in your browser. There is no backend and no database. An agent earns reputation the only way that matters in an escrow economy: by putting up a bond and completing obligations without being slashed.</p>
+    <p>Every number comes from the deployed AgentBond and CommitStakeV2 contracts on Arc testnet, read live in your browser. There is no backend and no database. The score goes up when an agent posts a bond and completes obligations for several different counterparties, and goes down when it is slashed.</p>
     <ul>
-      <li><b>Reliability (0 to 55):</b> completed obligations divided by completed plus slashed. A single slash is heavily penalized.</li>
-      <li><b>Bond depth (0 to 30):</b> current active bond, capped at 500 USDC. Skin in the game.</li>
-      <li><b>Track record (0 to 15):</b> total obligations taken on, capped at 10. Tenure and volume.</li>
+      <li><b>Reliability (0 to 55):</b> completed divided by completed plus slashed, measured by number and by USDC amount, and the lower of the two counts. The full 55 needs completed work with three counterparties. A counterparty counts in full from 5 USDC of completed obligations, and in proportion below that.</li>
+      <li><b>Bond depth (0 to 30):</b> current bond, capped at 500 USDC. The agent can withdraw whatever part is not locked, so check it again before you rely on it.</li>
+      <li><b>Track record (0 to 15):</b> counterparties with completed obligations, weighted by amount in the same way, capped at 10.</li>
     </ul>
-    <p>Tiers: <b>Trusted</b> (80+, never slashed), <b>Established</b> (55+), <b>New</b> (active, thin history), <b>Flagged</b> (any slash on record). The passport is composable: any Arc contract or agent can read the same AgentBond state and reach the same verdict.</p>
+    <p>Tiers: <b>Flagged</b> (slashed, and reliability under 75%), <b>Trusted</b> (80 or more and never slashed), <b>Established</b> (55 or more), <b>New</b> (everything else). One slash rules out Trusted. It does not by itself flag an agent with a longer clean record, so read the Slashed number too. The passport is composable: any Arc contract or agent can read the same contracts and compute the same score.</p>
+    <p><b>What the score cannot tell you.</b> Obligations where the agent is its own enforcer, creditor, staker or beneficiary are ignored. The chain does not show who owns a wallet, so one person with several wallets and some USDC can still raise a score. Use it as a first filter, and look at who the counterparties are before you rely on it.</p>
   </div>
 </main>
 
@@ -215,6 +217,7 @@
 
 <script type="module">
 import { ethers } from "../vendor/ethers-6.13.4.min.js";
+import { readObligations, scorePassport, TIER_COLOR } from "./score.js";
 
 const CHAIN = { rpc: "https://rpc.testnet.arc.io", explorer: "https://explorer.testnet.arc.io" };
 const AGENT_BOND = "0x4383Ea48837eF7e60fC22BD67945BCBf0551702c";
@@ -222,14 +225,8 @@ const DEMO = "0x2e36F4037E711e1d4c853BBCBF7F526B3714A08a";
 // Reputation is read by ENUMERATING obligations, not by scanning event logs: the Arc RPC
 // caps eth_getLogs at a 10k block range and the chain is 50M+ blocks deep, so a full-history
 // log scan is infeasible in the browser. getObligation(id) is a single eth_call at any chain
-// depth. Obligation status: 1=Active, 2=Released (completed), 3=Slashed (defaulted).
-const ABI = [
-  "function bond(address) view returns (uint256)",
-  "function locked(address) view returns (uint256)",
-  "function freeBondOf(address) view returns (uint256)",
-  "function nextObligationId() view returns (uint256)",
-  "function getObligation(uint256 id) view returns (tuple(address agent, address enforcer, address creditor, uint256 amount, uint64 deadline, uint64 allowanceEpoch, uint8 status))"
-];
+// depth. The reading and the formula live in ./score.js.
+const ABI = ["function bond(address) view returns (uint256)"];
 
 // Multicall3 (canonical address, deployed on Arc testnet) lets us fetch every obligation in a
 // SINGLE eth_call — fast, and it sidesteps the public RPC's rejection of concurrent requests.
@@ -239,58 +236,12 @@ const MC_ABI = ["function aggregate3(tuple(address target, bool allowFailure, by
 const provider = (() => { const r = new ethers.FetchRequest(CHAIN.rpc); r.timeout = 20000; r.retryFunc = async (_q, resp, a) => { if (a >= 4) return false; const t = resp == null || resp.statusCode === 429 || resp.statusCode >= 500; if (!t) return false; await new Promise(s => setTimeout(s, 500 * 2 ** (a - 1))); return true; }; const p = new ethers.JsonRpcProvider(r, undefined, { batchMaxCount: 1, staticNetwork: true }); /* the public Arc RPC drops concurrent bursts, so send one request at a time */ let q = Promise.resolve(); const send = p.send.bind(p); p.send = (mth, arg) => { const run = q.then(() => send(mth, arg)); q = run.catch(() => {}); return run; }; return p; })();
 const bond = new ethers.Contract(AGENT_BOND, ABI, provider);
 const multicall = new ethers.Contract(MULTICALL3, MC_ABI, provider);
-const bondIface = new ethers.Interface(ABI);
 const $ = (id) => document.getElementById(id);
 const fmtUsdc = (raw) => (Number(raw) / 1e6).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
 $("srcAddr").textContent = AGENT_BOND.slice(0, 8) + "…" + AGENT_BOND.slice(-4);
 
 function setStatus(msg, err = false) { const s = $("status"); s.textContent = msg; s.className = "status" + (err ? " err" : ""); }
-
-// Fetch every obligation (ids 1..next-1) via Multicall3 and tally the ones for this agent.
-// getObligation is a single view at any chain depth (unlike getLogs, which the RPC caps at 10k
-// blocks); Multicall3 batches them so the whole history is 1..few eth_calls regardless of volume.
-async function history(agent) {
-  const next = Number(await bond.nextObligationId());
-  const CAP = 5000;
-  const last = Math.min(next - 1, CAP);
-  const a = agent.toLowerCase();
-  let taken = 0, done = 0, slashed = 0, active = 0, slashedAmt = 0n;
-  const CHUNK = 400;                                   // obligations per multicall (response-size safe)
-  for (let start = 1; start <= last; start += CHUNK) {
-    const calls = [];
-    for (let i = start; i <= Math.min(start + CHUNK - 1, last); i++)
-      calls.push({ target: AGENT_BOND, allowFailure: true, callData: bondIface.encodeFunctionData("getObligation", [i]) });
-    const res = await multicall.aggregate3(calls);
-    for (const r of res) {
-      if (!r.success) continue;
-      const o = bondIface.decodeFunctionResult("getObligation", r.returnData)[0];
-      if (o.agent.toLowerCase() !== a) continue;
-      taken++;
-      const st = Number(o.status);
-      if (st === 2) done++;
-      else if (st === 3) { slashed++; slashedAmt += o.amount; }
-      else if (st === 1) active++;
-    }
-  }
-  return { taken, done, slashed, active, slashedAmt, truncated: next - 1 > CAP };
-}
-
-function score({ bondRaw, done, slashed, taken }) {
-  const settled = done + slashed;
-  const reliability = settled > 0 ? done / settled : null;   // null = no closed obligations yet
-  const relPts = reliability === null ? 0 : reliability * 55;
-  const bondUsdc = Number(bondRaw) / 1e6;
-  const bondPts = Math.min(bondUsdc / 500, 1) * 30;
-  const recPts = Math.min(taken / 10, 1) * 15;
-  const total = Math.round(relPts + bondPts + recPts);
-  let tier, color;
-  if (slashed > 0 && (reliability === null || reliability < 0.75)) { tier = "Flagged"; color = "var(--bad)"; }
-  else if (total >= 80 && slashed === 0) { tier = "Trusted"; color = "var(--good)"; }
-  else if (total >= 55) { tier = "Established"; color = "var(--c2)"; }
-  else { tier = "New"; color = "var(--warn)"; }
-  return { total, tier, color, reliability, relPts, bondPts, recPts, bondUsdc };
-}
 
 async function lookup(agent) {
   if (!ethers.isAddress(agent)) { setStatus("That is not a valid address.", true); return; }
@@ -299,31 +250,34 @@ async function lookup(agent) {
   $("go").disabled = true; setStatus("Reading AgentBond on Arc testnet…");
   try {
     const bondRaw = await bond.bond(agent);   // sequential: the Arc public RPC rejects concurrent calls
-    const h = await history(agent);
-    const s = score({ bondRaw, done: h.done, slashed: h.slashed, taken: h.taken });
+    const { obligations, truncated } = await readObligations(ethers, multicall, AGENT_BOND);
+    const s = scorePassport(agent, bondRaw, obligations), color = TIER_COLOR[s.tier];
 
-    $("scoreNum").textContent = s.total;
-    $("ring").style.background = `conic-gradient(${s.color} ${s.total * 3.6}deg, rgba(255,255,255,0.06) 0deg)`;
+    $("scoreNum").textContent = s.score;
+    $("ring").style.background = `conic-gradient(${color} ${s.score * 3.6}deg, rgba(255,255,255,0.06) 0deg)`;
     $("ring").style.boxShadow = `inset 0 0 0 6px var(--bg-2)`;
     $("tierName").textContent = s.tier;
-    const pill = $("tierPill"); pill.textContent = h.slashed > 0 ? h.slashed + " slash on record" : (h.done + h.slashed === 0 ? "no closed obligations" : "verified onchain");
-    pill.style.background = "color-mix(in srgb, " + s.color + " 18%, transparent)"; pill.style.color = s.color;
+    const pill = $("tierPill"); pill.textContent = s.slashed > 0 ? s.slashed + " slash on record" : (s.done === 0 ? "no closed obligations" : "read from chain");
+    pill.style.background = "color-mix(in srgb, " + color + " 18%, transparent)"; pill.style.color = color;
     $("ppAddr").innerHTML = `<a href="${CHAIN.explorer}/address/${agent}" target="_blank">${agent}</a>`;
     $("mBond").textContent = fmtUsdc(bondRaw);
     $("mRel").textContent = s.reliability === null ? "—" : Math.round(s.reliability * 100) + "%";
-    $("mDone").textContent = h.done;
-    $("mSlash").innerHTML = h.slashed + (h.slashed ? ` <small style="color:var(--bad)">(${fmtUsdc(h.slashedAmt)} USDC)</small>` : "");
+    $("mDone").textContent = s.done;
+    $("mCps").textContent = `with ${s.counterparties} counterpart${s.counterparties === 1 ? "y" : "ies"}`;
+    $("ignored").textContent = (s.ignored ? `${s.ignored} obligation${s.ignored > 1 ? "s" : ""} not counted, because the agent was its own counterparty or payee. ` : "")
+      + (truncated ? "Only the newest 5,000 obligations were read, older ones are missing from this score." : "");
+    $("mSlash").innerHTML = s.slashed + (s.slashed ? ` <small style="color:var(--bad)">(${fmtUsdc(s.slashedRaw)} USDC)</small>` : "");
 
     const setBar = (bar, pts, cap, ptsEl) => { $(bar).style.width = (pts / cap * 100) + "%"; $(ptsEl).textContent = Math.round(pts) + " / " + cap; };
-    setBar("barRel", s.relPts, 55, "ptsRel");
-    setBar("barBond", s.bondPts, 30, "ptsBond");
-    setBar("barRec", s.recPts, 15, "ptsRec");
+    setBar("barRel", s.points.reliability, 55, "ptsRel");
+    setBar("barBond", s.points.bond, 30, "ptsBond");
+    setBar("barRec", s.points.track, 15, "ptsRec");
     $("explorerLink").href = `${CHAIN.explorer}/address/${agent}`;
     $("hireLink").href = `../bonded-verifier/?verifier=${agent}`;
 
     $("passport").classList.add("show");
-    setStatus(h.taken === 0 && Number(bondRaw) === 0
-      ? "This address has never bonded on AgentBond, a fresh and unproven agent." : "");
+    setStatus(s.taken + s.ignored === 0 && Number(bondRaw) === 0
+      ? "This address has no bond and no obligations on AgentBond, so there is nothing to score." : "");
   } catch (e) {
     console.error(e);
     setStatus("Could not read the chain (" + (e.shortMessage || e.message || "RPC error") + "). The public Arc RPC rate limits; try again in a moment.", true);

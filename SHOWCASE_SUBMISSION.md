@@ -37,15 +37,15 @@ building block on its own and composable together:
 1. **AgentBond** (0x4383Ea48837eF7e60fC22BD67945BCBf0551702c) — slashable trust
    bonds. An agent deposits USDC as skin in the game; any enforcer contract the
    agent approves can lock a slice behind an obligation and slash it on default.
-   The public views double as a money backed reputation feed: bond depth, locked,
+   The public views double as a bond history feed: bond depth, locked,
    free capacity, per obligation history. Invariant, fuzz and adversarial tested.
 2. **StreamPay** (0x6C2Ae6f8Ba7c0259EABa8ef4048C8BFc68BAB262) — continuous USDC
    settlement. Open a stream, funds accrue per second, the recipient withdraws
    any time, either side cancels with a fair split. The x402 demo in the repo
    gates an HTTP API on a live stream.
-3. **CommitStakeV2** (0x548532aa4B59598188D49b3e74Fdf27aaE127bb6) — bonded
-   verifier escrow: pay only on verified PASS. The stake escrows, a bonded
-   verifier posts the verdict with its own AgentBond slice locked behind it, a
+3. **CommitStakeV2** (0x548532aa4B59598188D49b3e74Fdf27aaE127bb6) — a stake
+   judged by a bonded verifier. PASS returns the stake to the staker, FAIL pays
+   the beneficiary. The verifier posts the verdict with its own AgentBond slice locked behind it, a
    challenge window plus optional arbiter give recourse, and a lying verifier
    burns real money. Ten terminal outcomes, all invariant tested.
 
@@ -56,10 +56,10 @@ On top of the contracts, pickup paths for builders:
 - **bondwire-mcp** — MCP server so any AI agent can check a passport, post a
   bond and open a bonded escrow from inside its tool loop, with quote before
   execute safety on every value moving call.
-- **Live dApps, zero build** — Bondwire App (passport, hire, bond), Agent
+- **Live dApps, zero build** — Bondwire App (passport, stake, bond), Agent
   Passport, bonded verifier flow, all static pages over the public RPC.
-- **demo-flow.mjs** — the whole loop in one command: passport, bond, escrow,
-  verified PASS, finalize, passport moved.
+- **demo-flow.mjs** — the whole loop in one command: passport, bond, stake,
+  PASS verdict, finalize, passport again.
 
 ## How does a builder get going without reading every line?
 

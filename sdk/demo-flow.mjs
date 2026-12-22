@@ -25,7 +25,7 @@ if (!pk) {
   log(`Live stack: ${s.obligations} obligations, ${s.streams} streams, ${s.commitments} commitments.`);
   const p = await ro.passport("0x2e36F4037E711e1d4c853BBCBF7F526B3714A08a");
   log(`Passport of the seeded demo agent: score ${p.score} (${p.tier}), bond ${p.bond.usdc} USDC, slashed ${p.obligations.slashed} time(s).`);
-  log("\nSet AGENT_PRIVATE_KEY (Arc testnet burner) to run the full hire flow.");
+  log("\nSet AGENT_PRIVATE_KEY (Arc testnet burner) to run the full stake and verdict flow.");
   process.exit(0);
 }
 
@@ -59,7 +59,7 @@ if (await bw.isArbiterApproved(me, ARBITER)) {
   log(`   approved -> ${tx(ra.hash)}`);
 }
 
-// 4) The staker escrows USDC that only releases on a verified PASS.
+// 4) The staker locks USDC behind a goal. PASS returns it to the staker, FAIL pays the beneficiary.
 // The verifier's slice is deliberately NOT hardcoded here. CommitStakeV2 enforces a strict
 // slice > amount + feeDeposit + arbiterFee (SLICE_TOO_SMALL), so any fixed number in this file
 // would be one parameter change away from reverting. Asking the contract for its own
@@ -84,7 +84,8 @@ const r2 = await bw.finalizeCommitment(id);
 const c = await bw.commitment(id);
 log(`   finalized: ${c.status} / ${c.outcome} -> ${tx(r2.hash)}`);
 
-// 7) The passport moved: one more completed obligation in the money backed track record.
+// 7) The passport score does not move. One wallet played every role here, and the passport
+// ignores obligations an agent made with itself: they show up as `ignored`.
 pass = await bw.passport(me);
-log(`7) Passport after: score ${pass.score} (${pass.tier}), done ${pass.obligations.done}.`);
+log(`7) Passport after: score ${pass.score} (${pass.tier}), done ${pass.obligations.done}, ignored as self dealt ${pass.obligations.ignored}.`);
 log(`\nThe whole loop settled in USDC on the live contracts. Verify every hash on arcscan.`);
