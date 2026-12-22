@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-22: Arc testnet endpoints, SDK 0.4.1
+
+The old RPC host `rpc.testnet.arc.network` no longer resolves. The SDK defaults, the dApp
+pages, the demos and the current documents now use `https://rpc.testnet.arc.io`,
+`wss://rpc.testnet.arc.io` and `https://explorer.testnet.arc.io`. Contract addresses and ABI
+are unchanged from 0.4.0. `scripts/verify-claims.sh` reads old receipts from the explorer,
+because the public RPC no longer serves them. Older records still link to
+`testnet.arcscan.app`, which redirects to the new explorer.
+
 ## CommitStake
 
 The current, active CommitStake contract on Arc Testnet is:

@@ -5,7 +5,7 @@ Everything here is something you can click or run. I am not asking you to trust 
 ## If you have 30 seconds, look at four things
 
 1. **The burn is real.** Click the first transaction below. You will see a USDC `Transfer` of 1.45 USDC straight to `0x…dEaD`. That is the surplus burn on an **overturned** verdict: whatever is left of the slashed slice is destroyed, so there is nothing for a colluding pair to split. It actually happened on chain. It is an overturn-branch device, not a general anti-collusion guarantee — on an *uphold* nothing burns, and THREAT_MODEL §11 states the path where that matters.
-2. **The code is verified.** `CommitStakeV2` at [`0x548532aa…127bb6`](https://testnet.arcscan.app/address/0x548532aa4B59598188D49b3e74Fdf27aaE127bb6) is Blockscout exact-match verified. The source in this repo is the deployed bytecode, byte for byte.
+2. **The code is verified.** `CommitStakeV2` at [`0x548532aa…127bb6`](https://explorer.testnet.arc.io/address/0x548532aa4B59598188D49b3e74Fdf27aaE127bb6) is Blockscout exact-match verified. The source in this repo is the deployed bytecode, byte for byte.
 3. **An agent can drive it without a UI.** [`mcp/`](./mcp/) is an MCP server: an LLM agent checks a
    counterparty's Agent Passport and opens a bonded escrow from its own tool loop. Every
    value-moving tool is quote-before-execute, so nothing signs without an explicit confirmation.
@@ -22,8 +22,8 @@ I wanted to watch the overturn burn work, not claim it works. When a verifier's 
 
 | What | Burned | Transaction (open it, find the `Transfer` to `…dEaD`) |
 |---|---|---|
-| Overturn burn (surplus left after `damage` is paid) | 1.45 USDC | [`0xb99637ae…5799d7`](https://testnet.arcscan.app/tx/0xb99637aed6e76fe6fbd83484a1e24bed9d43bc9b4fea5b9cdb99c9e3415799d7) |
-| Liveness burn (`slashVerifierExpired`: the verifier never ruled by the deadline, so the whole slice burns) | 1.50 USDC | [`0x11c0fdec…052bd2`](https://testnet.arcscan.app/tx/0x11c0fdeccc621d135ed9cce99a66628391b3ad08e9ef785c8b0cddc6cb052bd2) |
+| Overturn burn (surplus left after `damage` is paid) | 1.45 USDC | [`0xb99637ae…5799d7`](https://explorer.testnet.arc.io/tx/0xb99637aed6e76fe6fbd83484a1e24bed9d43bc9b4fea5b9cdb99c9e3415799d7) |
+| Liveness burn (`slashVerifierExpired`: the verifier never ruled by the deadline, so the whole slice burns) | 1.50 USDC | [`0x11c0fdec…052bd2`](https://explorer.testnet.arc.io/tx/0x11c0fdeccc621d135ed9cce99a66628391b3ad08e9ef785c8b0cddc6cb052bd2) |
 
 Open either one and look for the USDC `Transfer` (the 6-decimal ERC-20 at `0x3600…0000`) with recipient `0x000000000000000000000000000000000000dEaD`. Nobody owns that address. The profit is just gone, by construction, not sitting in some treasury.
 
@@ -36,8 +36,8 @@ An agent does not have to start its life on Arc. I took 1 USDC on Base Sepolia, 
 | Step | Chain | Transaction |
 |---|---|---|
 | `depositForBurn` | Base Sepolia | [`0x6232b1…25d8`](https://sepolia.basescan.org/tx/0x6232b181d8f3234162f8d617ba5a5215b62eb9c902e5f70b0f6312cb0e8725d8) |
-| `receiveMessage` (the mint) | Arc | [`0xcae264…26d2b`](https://testnet.arcscan.app/tx/0xcae2649abaee2544144a7cedc73b38915ef62d2fce545b566168f30735326d2b) |
-| `AgentBond.deposit` | Arc | [`0x0eb3f7…1b3c`](https://testnet.arcscan.app/tx/0x0eb3f7e0fa6e52c0df47610de7e3155a250e7ac6ab41b6f4c2b5c93042b11b3c) |
+| `receiveMessage` (the mint) | Arc | [`0xcae264…26d2b`](https://explorer.testnet.arc.io/tx/0xcae2649abaee2544144a7cedc73b38915ef62d2fce545b566168f30735326d2b) |
+| `AgentBond.deposit` | Arc | [`0x0eb3f7…1b3c`](https://explorer.testnet.arc.io/tx/0x0eb3f7e0fa6e52c0df47610de7e3155a250e7ac6ab41b6f4c2b5c93042b11b3c) |
 
 The two bridge legs above are from the original run and are unaffected by the 2026-07-31 redeploy (they are Base Sepolia and CCTP transactions, not Bondwire ones). The `AgentBond.deposit` leg was re-executed against the redeployed AgentBond so every Bondwire link on this page points at a live contract.
 
@@ -48,14 +48,14 @@ After it landed, the agent's bond went from 3 to 4 USDC. Open the `AgentBond.dep
 
 ## 3. Real on-chain identity: ERC-8004 (~30s)
 
-Both demo agents have an identity NFT in Arc's ERC-8004 `IdentityRegistry` ([`0x8004A818…BD9e`](https://testnet.arcscan.app/address/0x8004A818BFB912233c491871b3d84c89A494BD9e)):
+Both demo agents have an identity NFT in Arc's ERC-8004 `IdentityRegistry` ([`0x8004A818…BD9e`](https://explorer.testnet.arc.io/address/0x8004A818BFB912233c491871b3d84c89A494BD9e)):
 
 | Agent | tokenId | `register` transaction |
 |---|---|---|
-| Aiden, the research agent | 471762 | [`0x8afedd…8cfa2`](https://testnet.arcscan.app/tx/0x8afedd30f718a82752811f6daab1c41d81e215eb0020e4eca76db0379888cfa2) |
-| The bonded verifier | 471763 | [`0xe2eb9b…cdae`](https://testnet.arcscan.app/tx/0xe2eb9b94cd1d4afe292f1bf9d4b859b122c96d6ca8f4a49a8d88c78bf86bcdae) |
+| Aiden, the research agent | 471762 | [`0x8afedd…8cfa2`](https://explorer.testnet.arc.io/tx/0x8afedd30f718a82752811f6daab1c41d81e215eb0020e4eca76db0379888cfa2) |
+| The bonded verifier | 471763 | [`0xe2eb9b…cdae`](https://explorer.testnet.arc.io/tx/0xe2eb9b94cd1d4afe292f1bf9d4b859b122c96d6ca8f4a49a8d88c78bf86bcdae) |
 
-I did not stop at `register`. A different wallet left actual feedback for Aiden through `ReputationRegistry.giveFeedback`, a 5, tagged `research-quality` and `on-time-delivery`: [`0x775a67…5884`](https://testnet.arcscan.app/tx/0x775a67b9d30017d3c60c43c2b82b5a491ae9a45222c8a6de3fe23c6f195f5884). And `setAgentWallet` binds a separate execution wallet to Aiden, signed by that wallet over EIP-712: [`0x2910b8…4344`](https://testnet.arcscan.app/tx/0x2910b8d8eaee2cd5c6270a5348d1b7e7e79499d03c752d4f8554d0ba53084344). So the key that owns the identity and the key that does the work are not the same key.
+I did not stop at `register`. A different wallet left actual feedback for Aiden through `ReputationRegistry.giveFeedback`, a 5, tagged `research-quality` and `on-time-delivery`: [`0x775a67…5884`](https://explorer.testnet.arc.io/tx/0x775a67b9d30017d3c60c43c2b82b5a491ae9a45222c8a6de3fe23c6f195f5884). And `setAgentWallet` binds a separate execution wallet to Aiden, signed by that wallet over EIP-712: [`0x2910b8…4344`](https://explorer.testnet.arc.io/tx/0x2910b8d8eaee2cd5c6270a5348d1b7e7e79499d03c752d4f8554d0ba53084344). So the key that owns the identity and the key that does the work are not the same key.
 
 On where this sits: ERC-8004 answers who an agent is and what job it took on. It does not say what happens to the money when the agent lies. That is the gap I filled. I am not rebuilding ERC-8004, I am bolting an economic layer onto it.
 
@@ -86,13 +86,13 @@ The suite compiles the real `agent-bond` and `stream-pay` from source, not vendo
 
 | Contract | Address (opens the explorer) | Verified |
 |---|---|---|
-| CommitStakeV2, the mechanism | [`0x548532aa4B59598188D49b3e74Fdf27aaE127bb6`](https://testnet.arcscan.app/address/0x548532aa4B59598188D49b3e74Fdf27aaE127bb6) | exact-match ✅ |
-| AgentBond, the trust layer | [`0x4383Ea48837eF7e60fC22BD67945BCBf0551702c`](https://testnet.arcscan.app/address/0x4383Ea48837eF7e60fC22BD67945BCBf0551702c) | exact-match ✅ |
-| StreamPay, the settlement layer | [`0x6C2Ae6f8Ba7c0259EABa8ef4048C8BFc68BAB262`](https://testnet.arcscan.app/address/0x6C2Ae6f8Ba7c0259EABa8ef4048C8BFc68BAB262) | exact-match ✅ |
+| CommitStakeV2, the mechanism | [`0x548532aa4B59598188D49b3e74Fdf27aaE127bb6`](https://explorer.testnet.arc.io/address/0x548532aa4B59598188D49b3e74Fdf27aaE127bb6) | exact-match ✅ |
+| AgentBond, the trust layer | [`0x4383Ea48837eF7e60fC22BD67945BCBf0551702c`](https://explorer.testnet.arc.io/address/0x4383Ea48837eF7e60fC22BD67945BCBf0551702c) | exact-match ✅ |
+| StreamPay, the settlement layer | [`0x6C2Ae6f8Ba7c0259EABa8ef4048C8BFc68BAB262`](https://explorer.testnet.arc.io/address/0x6C2Ae6f8Ba7c0259EABa8ef4048C8BFc68BAB262) | exact-match ✅ |
 
 \* All three contracts are **fully verified on the explorer and exact-match**: recompile this repo and the deployed runtime matches byte for byte, including the metadata trailer, with only the constructor-set immutable addresses differing. This is the redeploy of 2026-07-31; the earlier deployment had AgentBond and StreamPay served as partial matches out of Blockscout's bytecode database, which is exactly what the redeploy fixed.
 
-- RPC: `https://rpc.testnet.arc.network`. Explorer: `https://testnet.arcscan.app`.
+- RPC: `https://rpc.testnet.arc.io`. Explorer: `https://explorer.testnet.arc.io`.
 - USDC is the native gas token on Arc. Value transfers use the 6-decimal ERC-20 at `0x3600…0000`.
 - The live frontend (browse it, no wallet needed) is at https://bondwire.dev/.
 

@@ -42,14 +42,14 @@ No backend. The frontends read live state straight from the public Arc RPC and w
 
 | Contract | Address |
 |---|---|
-| AgentBond | [`0x4383Ea48837eF7e60fC22BD67945BCBf0551702c`](https://testnet.arcscan.app/address/0x4383Ea48837eF7e60fC22BD67945BCBf0551702c) |
-| StreamPay | [`0x6C2Ae6f8Ba7c0259EABa8ef4048C8BFc68BAB262`](https://testnet.arcscan.app/address/0x6C2Ae6f8Ba7c0259EABa8ef4048C8BFc68BAB262) |
-| CommitStakeV2 | [`0x548532aa4B59598188D49b3e74Fdf27aaE127bb6`](https://testnet.arcscan.app/address/0x548532aa4B59598188D49b3e74Fdf27aaE127bb6) · exact-match verified |
+| AgentBond | [`0x4383Ea48837eF7e60fC22BD67945BCBf0551702c`](https://explorer.testnet.arc.io/address/0x4383Ea48837eF7e60fC22BD67945BCBf0551702c) |
+| StreamPay | [`0x6C2Ae6f8Ba7c0259EABa8ef4048C8BFc68BAB262`](https://explorer.testnet.arc.io/address/0x6C2Ae6f8Ba7c0259EABa8ef4048C8BFc68BAB262) |
+| CommitStakeV2 | [`0x548532aa4B59598188D49b3e74Fdf27aaE127bb6`](https://explorer.testnet.arc.io/address/0x548532aa4B59598188D49b3e74Fdf27aaE127bb6) · exact-match verified |
 
 > Verification status, precisely: All three contracts are **fully verified on the explorer and exact-match**: recompile this repo and the deployed runtime matches byte for byte, including the metadata trailer, with only the constructor-set immutable addresses differing. AgentBond and StreamPay are the 2026-07-31 redeploy, which is what fixed them being served as partial matches out of Blockscout's bytecode database. CommitStakeV2 was redeployed again on 2026-08-10 to bound the arbiter fee and floor the resolve window ([THREAT_MODEL §12](./THREAT_MODEL.md)); its source did not touch the other two, so they kept their addresses and their transaction history. The demo video predates that deploy and shows the previous CommitStakeV2 address, `0xf3457ABf…af1474`, which is still on chain and still verified. See [CHANGELOG.md](./CHANGELOG.md).
 
-- **RPC:** `https://rpc.testnet.arc.network`
-- **Explorer:** `https://testnet.arcscan.app`
+- **RPC:** `https://rpc.testnet.arc.io`
+- **Explorer:** `https://explorer.testnet.arc.io`
 - **Gas / settlement token:** USDC (native gas on Arc; 6-decimal ERC-20 for value)
 
 ---
@@ -119,9 +119,9 @@ Three claims, each backed by something you can re-run:
 3. **Symbolically-verified surplus-burn, proven live.** Halmos proves solvency, surplus-positivity,
    split conservation and the fee-residue bound **for all inputs**; two on-chain artifacts show the burn
    actually happening: an overturn burn of **1.45 USDC**
-   ([tx](https://testnet.arcscan.app/tx/0xb99637aed6e76fe6fbd83484a1e24bed9d43bc9b4fea5b9cdb99c9e3415799d7))
+   ([tx](https://explorer.testnet.arc.io/tx/0xb99637aed6e76fe6fbd83484a1e24bed9d43bc9b4fea5b9cdb99c9e3415799d7))
    and a liveness burn of the **whole 1.50 USDC slice**
-   ([tx](https://testnet.arcscan.app/tx/0x11c0fdeccc621d135ed9cce99a66628391b3ad08e9ef785c8b0cddc6cb052bd2))
+   ([tx](https://explorer.testnet.arc.io/tx/0x11c0fdeccc621d135ed9cce99a66628391b3ad08e9ef785c8b0cddc6cb052bd2))
    to `0x…dEaD`.
 
 **Trust boundary, what the burn buys, stated up front.** Closing the recapture path means a
@@ -168,30 +168,30 @@ suite (unit + adversarial + cold-audit + edge + fuzz + 10k-run invariants + symb
 ## Arc-native agent identity (ERC-8004)
 
 Both demo agents hold a real on-chain identity in Arc's official **ERC-8004 `IdentityRegistry`**
-([`0x8004A818…BD9e`](https://testnet.arcscan.app/address/0x8004A818BFB912233c491871b3d84c89A494BD9e)) , 
+([`0x8004A818…BD9e`](https://explorer.testnet.arc.io/address/0x8004A818BFB912233c491871b3d84c89A494BD9e)) , 
 `register(metadataURI)` mints an ERC-721 identity NFT whose `tokenURI` resolves to the agent's
 hosted metadata (name, type, capabilities, version):
 
 | Agent | tokenId | metadata | register tx |
 |---|---|---|---|
-| **Aiden** (AI research service agent) | `471762` | [`aiden.json`](https://bondwire.dev/agents/aiden.json) | [`0x8afedd…8cfa2`](https://testnet.arcscan.app/tx/0x8afedd30f718a82752811f6daab1c41d81e215eb0020e4eca76db0379888cfa2) |
-| **Arc Stack Verifier** (bonded verifier) | `471763` | [`verifier.json`](https://bondwire.dev/agents/verifier.json) | [`0xe2eb9b…cdae`](https://testnet.arcscan.app/tx/0xe2eb9b94cd1d4afe292f1bf9d4b859b122c96d6ca8f4a49a8d88c78bf86bcdae) |
+| **Aiden** (AI research service agent) | `471762` | [`aiden.json`](https://bondwire.dev/agents/aiden.json) | [`0x8afedd…8cfa2`](https://explorer.testnet.arc.io/tx/0x8afedd30f718a82752811f6daab1c41d81e215eb0020e4eca76db0379888cfa2) |
+| **Arc Stack Verifier** (bonded verifier) | `471763` | [`verifier.json`](https://bondwire.dev/agents/verifier.json) | [`0xe2eb9b…cdae`](https://explorer.testnet.arc.io/tx/0xe2eb9b94cd1d4afe292f1bf9d4b859b122c96d6ca8f4a49a8d88c78bf86bcdae) |
 
 > **Corrected on-chain 2026-08-05.** Until today that sentence was false in the only place it
 > counts, the chain. Both `tokenURI`s still returned the pre-rebrand
 > `…/arc-agentic-stack/agents/…` path, which 404s, while this table linked the working one, so
 > reading the docs never surfaced it and only calling `tokenURI` did. Repointed with
-> `setAgentURI`, [`0x314da644…7866e629`](https://testnet.arcscan.app/tx/0x314da64458e3da95e8c2dfc0958f0ffb7861f07fd4cf1a8ed5ec64417866e629)
-> and [`0xb0331dbe…d23f709609`](https://testnet.arcscan.app/tx/0xb0331dbee7d759459bf3dbeefca12d2a1b15c3556cdaa09693c6fdd23f709609),
+> `setAgentURI`, [`0x314da644…7866e629`](https://explorer.testnet.arc.io/tx/0x314da64458e3da95e8c2dfc0958f0ffb7861f07fd4cf1a8ed5ec64417866e629)
+> and [`0xb0331dbe…d23f709609`](https://explorer.testnet.arc.io/tx/0xb0331dbee7d759459bf3dbeefca12d2a1b15c3556cdaa09693c6fdd23f709609),
 > then read back off the chain and fetched: both resolve `200`.
 
 The full ERC-8004 surface is exercised on-chain, not just `register`:
 - **Reputation**, a counterparty left a real **`ReputationRegistry.giveFeedback`** for Aiden
   (value `5`, tags `research-quality` / `on-time-delivery`), from a *distinct* address (self-feedback
-  is not the point): [`0x775a67…5884`](https://testnet.arcscan.app/tx/0x775a67b9d30017d3c60c43c2b82b5a491ae9a45222c8a6de3fe23c6f195f5884). `readFeedback` returns it on-chain.
+  is not the point): [`0x775a67…5884`](https://explorer.testnet.arc.io/tx/0x775a67b9d30017d3c60c43c2b82b5a491ae9a45222c8a6de3fe23c6f195f5884). `readFeedback` returns it on-chain.
 - **Operational wallet**, Aiden's identity binds a separate operational wallet via
   **`IdentityRegistry.setAgentWallet`** (EIP-712 signed by that wallet, owner submits):
-  [`0x2910b8…4344`](https://testnet.arcscan.app/tx/0x2910b8d8eaee2cd5c6270a5348d1b7e7e79499d03c752d4f8554d0ba53084344), `getAgentWallet(471762)` now resolves to the bound key, so custody (the NFT owner) and execution (the agent wallet) are cleanly separated.
+  [`0x2910b8…4344`](https://explorer.testnet.arc.io/tx/0x2910b8d8eaee2cd5c6270a5348d1b7e7e79499d03c752d4f8554d0ba53084344), `getAgentWallet(471762)` now resolves to the bound key, so custody (the NFT owner) and execution (the agent wallet) are cleanly separated.
 
 **Why this matters, we complement ERC-8004, we don't duplicate it.** ERC-8004 (and the related
 job/validation work) is the **identity and job-coordination layer**: it answers *"which agent is
@@ -279,8 +279,8 @@ native Bridge-Kit chain (chainId `5042002`, CCTP domain `26`). Verified on testn
 | Step | Chain | Tx |
 |---|---|---|
 | `depositForBurn` | Base Sepolia | [`0x6232b1…25d8`](https://sepolia.basescan.org/tx/0x6232b181d8f3234162f8d617ba5a5215b62eb9c902e5f70b0f6312cb0e8725d8) |
-| `receiveMessage` (mint) | Arc | [`0xcae264…26d2b`](https://testnet.arcscan.app/tx/0xcae2649abaee2544144a7cedc73b38915ef62d2fce545b566168f30735326d2b) |
-| `AgentBond.deposit` | Arc | [`0x0eb3f7…1b3c`](https://testnet.arcscan.app/tx/0x0eb3f7e0fa6e52c0df47610de7e3155a250e7ac6ab41b6f4c2b5c93042b11b3c) |
+| `receiveMessage` (mint) | Arc | [`0xcae264…26d2b`](https://explorer.testnet.arc.io/tx/0xcae2649abaee2544144a7cedc73b38915ef62d2fce545b566168f30735326d2b) |
+| `AgentBond.deposit` | Arc | [`0x0eb3f7…1b3c`](https://explorer.testnet.arc.io/tx/0x0eb3f7e0fa6e52c0df47610de7e3155a250e7ac6ab41b6f4c2b5c93042b11b3c) |
 
 The two bridge legs above are from the original run and are unaffected by the 2026-07-31 redeploy (they are Base Sepolia and CCTP transactions, not Bondwire ones). The `AgentBond.deposit` leg was re-executed against the redeployed AgentBond so every Bondwire link on this page points at a live contract.
 
@@ -297,10 +297,10 @@ A Circle Developer-Controlled Wallet (`0xdFDaDEb7440f1CE4Cc2f62Aa21BCCe3374bDF46
 
 | Step | Contract call | Tx |
 |---|---|---|
-| Approve | `USDC.approve(StreamPay)` | [`0x7ec0f1…0a28`](https://testnet.arcscan.app/tx/0x7ec0f1bcaa668eed2eb9ab5ed058130dc0a18c058a2ec489563bdd60cebc0a28) |
-| Approve | `USDC.approve(AgentBond)` | [`0xba3472…2b34`](https://testnet.arcscan.app/tx/0xba3472a541bf5f728dc7a1665baae677242dee9dfbac5670bbfbbcae845f2b34) |
-| Bond | `AgentBond.deposit(2.5 USDC)` | [`0xbac7c1…4a01`](https://testnet.arcscan.app/tx/0xbac7c17559b7150a94dfbb8405120de78ac91066e10fc71895859762ae134a01) |
-| Stream | `StreamPay.createStream(1 USDC / 120s)` | [`0x6bc4b0…68ac`](https://testnet.arcscan.app/tx/0x6bc4b021aed338dbabb96f1157243b3a39473f101dc395f0b83b338d330368ac) |
+| Approve | `USDC.approve(StreamPay)` | [`0x7ec0f1…0a28`](https://explorer.testnet.arc.io/tx/0x7ec0f1bcaa668eed2eb9ab5ed058130dc0a18c058a2ec489563bdd60cebc0a28) |
+| Approve | `USDC.approve(AgentBond)` | [`0xba3472…2b34`](https://explorer.testnet.arc.io/tx/0xba3472a541bf5f728dc7a1665baae677242dee9dfbac5670bbfbbcae845f2b34) |
+| Bond | `AgentBond.deposit(2.5 USDC)` | [`0xbac7c1…4a01`](https://explorer.testnet.arc.io/tx/0xbac7c17559b7150a94dfbb8405120de78ac91066e10fc71895859762ae134a01) |
+| Stream | `StreamPay.createStream(1 USDC / 120s)` | [`0x6bc4b0…68ac`](https://explorer.testnet.arc.io/tx/0x6bc4b021aed338dbabb96f1157243b3a39473f101dc395f0b83b338d330368ac) |
 
 Circle's `estimateContractExecutionFee` and `createContractExecutionTransaction` work against Arc's USDC-as-gas model with no special-casing beyond the `BONDWIRE-TESTNET` chain identifier.
 
@@ -321,7 +321,7 @@ Deploy to Arc Testnet:
 
 ```bash
 export PRIVATE_KEY=0x...        # a testnet burner with Arc testnet USDC
-export RPC_URL=https://rpc.testnet.arc.network
+export RPC_URL=https://rpc.testnet.arc.io
 forge script script/Deploy.s.sol --rpc-url $RPC_URL --private-key $PRIVATE_KEY --broadcast
 ```
 

@@ -26,9 +26,9 @@ const ENV_RPC =
 /** Arc testnet network + deployed addresses, baked in. */
 export const BONDWIRE = Object.freeze({
   chainId: 5042002,
-  rpcUrl: ENV_RPC || "https://rpc.testnet.arc.network",
-  wsUrl: "wss://rpc.testnet.arc.network",
-  explorer: "https://testnet.arcscan.app",
+  rpcUrl: ENV_RPC || "https://rpc.testnet.arc.io",
+  wsUrl: "wss://rpc.testnet.arc.io",
+  explorer: "https://explorer.testnet.arc.io",
   usdcDecimals: 6,
   contracts: Object.freeze({
     AgentBond: "0x4383Ea48837eF7e60fC22BD67945BCBf0551702c",

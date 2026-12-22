@@ -4,7 +4,7 @@ One page, one table: which instrument ran, **on which commit**, when, and what i
 
 Commit under test: **`faef4697c12a2181fcdff3a0883a128bc6259a33`** (`faef469`, 2026-08-10) — the
 same source the live `CommitStakeV2` at
-[`0x548532aa4B59598188D49b3e74Fdf27aaE127bb6`](https://testnet.arcscan.app/address/0x548532aa4B59598188D49b3e74Fdf27aaE127bb6)
+[`0x548532aa4B59598188D49b3e74Fdf27aaE127bb6`](https://explorer.testnet.arc.io/address/0x548532aa4B59598188D49b3e74Fdf27aaE127bb6)
 was built from. The bytecode identity is re-measured below, not assumed.
 
 All runs: local, deterministic, **no network, no keys, no transaction.** macOS 25.5, 2026-09-30.
@@ -186,7 +186,7 @@ Listed because a verification page that only lists its successes is not one.
   their transaction counts, and whether the live `AgentBond` returns the 7-field obligation tuple
   today. The bytecode section above proves what was *broadcast*, not what `eth_getCode` returns
   right now.
-- **The published npm package.** Whether `bondwire-sdk` 0.4.0 is on the registry today.
+- **The published npm package.** Whether `bondwire-sdk` 0.4.1 is on the registry today.
 - **GitHub Actions status.** The gating workflow's live run state. Only local instrument runs are
   on this page.
 - **`bondwire.dev` and any hosted demo.** Not exercised.

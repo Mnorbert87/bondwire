@@ -26,9 +26,13 @@ cp bondwire/sdk/bondwire.js .
 > 0.3.0 carries the CommitStakeV2 address that was live between 2026-07-31 and 2026-08-10,
 > `0xf3457ABf…af1474`. That contract is still on chain and still verified, but it is the one
 > with the unbounded `arbiterFee` leverage described in THREAT_MODEL §12, and it is not what
-> this repo points at any more. The version here is 0.4.0: new address, plus `commit()` now
-> names `DEADLINE_TOO_SOON` and `ARBITER_FEE_TOO_LARGE` before signing instead of letting Arc
-> return a reasonless revert.
+> this repo points at any more. The version here is 0.4.1. 0.4.0 brought the new address, plus
+> `commit()` now names `DEADLINE_TOO_SOON` and `ARBITER_FEE_TOO_LARGE` before signing instead of
+> letting Arc return a reasonless revert. 0.4.1 changes only the default endpoints, because the
+> old RPC host `rpc.testnet.arc.network` stopped resolving (measured 2026-12-12): the defaults
+> are now `https://rpc.testnet.arc.io`, `wss://rpc.testnet.arc.io` and
+> `https://explorer.testnet.arc.io`. Addresses and ABI are the same as in 0.4.0. A 0.4.0 copy
+> still reaches the chain if you set `ARC_RPC` to the new host.
 >
 > *Registry status is a dated reading, not a standing fact.* On **2026-09-03**,
 > `npm view bondwire-sdk version` reported `0.4.0`. That has not been re-checked since, so run
@@ -144,9 +148,9 @@ formatted string. You never touch decimals.
 ## Network
 
 ```
-RPC       https://rpc.testnet.arc.network
+RPC       https://rpc.testnet.arc.io
 Chain id  5042002
-Explorer  https://testnet.arcscan.app
+Explorer  https://explorer.testnet.arc.io
 USDC      0x3600000000000000000000000000000000000000  (native gas token + 6-dec ERC-20)
 AgentBond      0x4383Ea48837eF7e60fC22BD67945BCBf0551702c
 StreamPay      0x6C2Ae6f8Ba7c0259EABa8ef4048C8BFc68BAB262

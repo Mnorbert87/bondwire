@@ -27,7 +27,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const USDC = "0x3600000000000000000000000000000000000000";
 const AGENT_BOND = "0x4383Ea48837eF7e60fC22BD67945BCBf0551702c";
 const STREAM_PAY = "0x6C2Ae6f8Ba7c0259EABa8ef4048C8BFc68BAB262";
-const EXPLORER = "https://testnet.arcscan.app";
+const EXPLORER = "https://explorer.testnet.arc.io";
 const MAX_UINT = "115792089237316195423570985008687907853269984665640564039457584007913129639935";
 
 function parseEnv(file) {

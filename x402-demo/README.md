@@ -84,11 +84,11 @@ See a verified end-to-end transcript with live arcscan links in **[SAMPLE_RUN.md
 
 | | |
 |---|---|
-| RPC | `https://rpc.testnet.arc.network` |
+| RPC | `https://rpc.testnet.arc.io` |
 | Chain ID | `5042002` |
 | Gas token | **USDC** (native), `0x3600000000000000000000000000000000000000` |
 | StreamPay | `0x6C2Ae6f8Ba7c0259EABa8ef4048C8BFc68BAB262` |
-| Explorer | https://testnet.arcscan.app |
+| Explorer | https://explorer.testnet.arc.io |
 | Faucet | https://faucet.circle.com |
 
 ## Security

@@ -134,7 +134,7 @@ For the verification claim, recompile and compare against the chain rather than 
 
 ```bash
 forge build
-cast code 0x548532aa4B59598188D49b3e74Fdf27aaE127bb6 --rpc-url https://rpc.testnet.arc.network
+cast code 0x548532aa4B59598188D49b3e74Fdf27aaE127bb6 --rpc-url https://rpc.testnet.arc.io
 # diff against out/CommitStakeV2.sol/CommitStakeV2.json .deployedBytecode.object
 # only the constructor-set immutable addresses should differ
 ```

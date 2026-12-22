@@ -33,8 +33,8 @@ const arc = defineChain({
   id: 5042002,
   name: 'Arc Testnet',
   nativeCurrency: { name: 'USDC', symbol: 'USDC', decimals: 18 },
-  rpcUrls: { default: { http: ['https://rpc.testnet.arc.network'] } },
-  blockExplorers: { default: { name: 'Arcscan', url: 'https://testnet.arcscan.app' } },
+  rpcUrls: { default: { http: ['https://rpc.testnet.arc.io'] } },
+  blockExplorers: { default: { name: 'Arcscan', url: 'https://explorer.testnet.arc.io' } },
 })
 const USDC_ARC = getAddress('0x3600000000000000000000000000000000000000')
 const AGENT_BOND = getAddress('0x4383Ea48837eF7e60fC22BD67945BCBf0551702c')
@@ -98,9 +98,9 @@ async function main() {
     sdk: '@circle-fin/bridge-kit (App Kit, CCTPv2)',
     base_sepolia: { depositForBurn: burnTx, explorer: `https://sepolia.basescan.org/tx/${burnTx}` },
     arc: {
-      receiveMessage_mint: mintTx, explorer_mint: `https://testnet.arcscan.app/tx/${mintTx}`,
+      receiveMessage_mint: mintTx, explorer_mint: `https://explorer.testnet.arc.io/tx/${mintTx}`,
       agentbond_approve: approveTx, agentbond_deposit: depositTx,
-      explorer_deposit: `https://testnet.arcscan.app/tx/${depositTx}`,
+      explorer_deposit: `https://explorer.testnet.arc.io/tx/${depositTx}`,
       bond_before: bondBefore.toString(), bond_after: bondAfter.toString(),
     },
   }

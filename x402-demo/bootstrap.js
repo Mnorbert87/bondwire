@@ -6,7 +6,7 @@
  */
 import { ethers } from "ethers";
 
-const RPC = process.env.RPC_URL || "https://rpc.testnet.arc.network";
+const RPC = process.env.RPC_URL || "https://rpc.testnet.arc.io";
 const CHAIN_ID = 5042002;
 const MIN = ethers.parseUnits(process.env.SERVER_MIN_USDC || "0.5", 18); // native gas units (18-dec)
 const TOPUP = ethers.parseUnits(process.env.SERVER_TOPUP_USDC || "0.6", 18);
@@ -25,7 +25,7 @@ async function main() {
   console.log(`funding server with ${ethers.formatEther(TOPUP)} USDC from agent ${agent.address}…`);
   const tx = await agent.sendTransaction({ to: serverAddr, value: TOPUP });
   const rc = await tx.wait();
-  console.log(`  ✓ funded  https://testnet.arcscan.app/tx/${rc.hash}`);
+  console.log(`  ✓ funded  https://explorer.testnet.arc.io/tx/${rc.hash}`);
 }
 
 main().catch((e) => { console.error("bootstrap error:", e.shortMessage || e.message || e); process.exit(1); });

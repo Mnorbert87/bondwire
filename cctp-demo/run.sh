@@ -25,7 +25,7 @@ set -euo pipefail
 
 # ---- config -----------------------------------------------------------------
 BASE_RPC="${BASE_RPC:-https://sepolia.base.org}"
-ARC_RPC="${ARC_RPC_URL:-https://rpc.testnet.arc.network}"
+ARC_RPC="${ARC_RPC_URL:-https://rpc.testnet.arc.io}"
 IRIS="https://iris-api-sandbox.circle.com"
 
 SRC_DOMAIN=6          # Base Sepolia CCTP domain
@@ -134,8 +134,8 @@ cat > "$RESULT" <<JSON
     "receiveMessage_mint": "$TX_RECEIVE",
     "agentbond_approve": "$TX_APPROVE_AB",
     "agentbond_deposit": "$TX_DEPOSIT",
-    "explorer_mint": "https://testnet.arcscan.app/tx/$TX_RECEIVE",
-    "explorer_deposit": "https://testnet.arcscan.app/tx/$TX_DEPOSIT",
+    "explorer_mint": "https://explorer.testnet.arc.io/tx/$TX_RECEIVE",
+    "explorer_deposit": "https://explorer.testnet.arc.io/tx/$TX_DEPOSIT",
     "bond_before": "$BOND_BEFORE",
     "bond_after": "$BOND_AFTER"
   }

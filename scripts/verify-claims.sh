@@ -9,16 +9,22 @@
 #
 #   ./scripts/verify-claims.sh            full run
 #   SKIP_TESTS=1 ./scripts/verify-claims.sh   skip the forge runs (fast, ~40s)
+#   SKIP_LINKS=1 ./scripts/verify-claims.sh   skip the link check (no outbound HTTP to doc links)
+#   LINKS_ONLY='arc\.io|github\.com' ./scripts/verify-claims.sh
+#                                             check only links whose URL matches this regex,
+#                                             for a network that may not reach every host
 #
 # Exit 0 = every claim matched. Exit 1 = at least one mismatch, listed above.
 
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-RPC="${ARC_RPC:-https://rpc.testnet.arc.network}"
-EXPLORER_API="https://testnet.arcscan.app/api/v2"
+RPC="${ARC_RPC:-https://rpc.testnet.arc.io}"
+EXPLORER_API="https://explorer.testnet.arc.io/api/v2"
 FAILURES=0
 CHECKS=0
+# Scratch files go where the caller's TMPDIR says, /tmp only as the fallback.
+VC_TMP="${TMPDIR:-/tmp}"
 
 red()  { printf '\033[31m%s\033[0m\n' "$*"; }
 grn()  { printf '\033[32m%s\033[0m\n' "$*"; }
@@ -42,6 +48,7 @@ SUPERSEDED=(
   0x1f1CA31bC36a95a3909628F1bA97970E20698CA9   # CommitStakeV2 before 2026-07-31
   0xB9b4d476bC383eE2951a3eC3A22779458cdBf8e0   # AgentBond before 2026-07-31
   0x505739d33D85AD85D0f9eeE64856309782382450   # StreamPay before 2026-07-31
+  0xa2dddb0aE8b14269C7b908327124bEAd9eaC7216   # AgentBond deployed 2026-07-01, cited in PROVENANCE.md
 )
 
 TRACKED() {
@@ -58,12 +65,24 @@ if [ "${SKIP_TESTS:-0}" = "1" ]; then
   echo "  (SKIP_TESTS=1: suites not run, so the document count check is skipped)"
 else
   export PATH="$HOME/.foundry/bin:$PATH"
+  echo "  $(forge --version 2>/dev/null | head -1)"
   TOTAL=0
+  : > "$VC_TMP/vc_suites.txt"
   for p in agent-bond stream-pay commit-stake commit-stake-v2; do
-    line=$(cd "contracts/$p" && forge test 2>/dev/null | grep -E '^Ran [0-9]+ test suites' | tail -1)
-    n=$(printf '%s' "$line" | sed -nE 's/.*: ([0-9]+) tests passed.*/\1/p')
+    (cd "contracts/$p" && forge test 2>/dev/null) > "$VC_TMP/vc_forge_$p.txt"
+    line=$(grep -E '^Ran [0-9]+ test suites' "$VC_TMP/vc_forge_$p.txt" | tail -1)
+    # The count is the number of named [PASS] lines, NOT the number in the summary line.
+    # Measured 2026-12-12 on forge 1.9.0: all invariants of one contract run as a single
+    # test, so the summary said 23 for stream-pay while 25 named tests passed (13+4+3+2
+    # plus three invariant_ lines under one "Ran 1 test"). Older forge printed one [PASS]
+    # line per invariant and counted each, so this spelling gives the same number on both.
+    # The bare "[PASS]" line that 1.9.0 prints above an invariant block has no name and is
+    # not counted. Failures still come from the summary line, where a failing invariant
+    # fails its whole group.
+    n=$(grep -cE '^\[PASS\] [A-Za-z_]' "$VC_TMP/vc_forge_$p.txt")
     f=$(printf '%s' "$line" | sed -nE 's/.*passed, ([0-9]+) failed.*/\1/p')
-    if [ -z "$n" ]; then bad "$p: could not parse forge output"; continue; fi
+    if [ -z "$line" ] || [ "$n" = "0" ]; then bad "$p: could not parse forge output"; continue; fi
+    echo "$p $n" >> "$VC_TMP/vc_suites.txt"
     ALLOWED_COUNTS="$ALLOWED_COUNTS $n"
     TOTAL=$((TOTAL + n))
     if [ "${f:-1}" = "0" ]; then ok "$p: $n tests, 0 failed"; else bad "$p: $f failing tests"; fi
@@ -108,11 +127,11 @@ else
         *)          echo "BAD|$file:$ln|$hit" ;;
       esac
     done
-  done > /tmp/vc_counts.txt
+  done > "$VC_TMP/vc_counts.txt"
   while IFS='|' read -r verdict loc hit; do
     [ -z "${verdict:-}" ] && continue
     if [ "$verdict" = "OK" ]; then ok "$loc  $hit"; else bad "$loc  \"$hit\" is not a measured suite size"; fi
-  done < /tmp/vc_counts.txt
+  done < "$VC_TMP/vc_counts.txt"
 
   head_ "README suite table"
   # The table states each project's count in a bare cell, with no "tests" word
@@ -121,7 +140,8 @@ else
   # to it: flipping 48 back to 32 passed silently until this block existed.
   for p in agent-bond stream-pay commit-stake commit-stake-v2; do
     stated=$(grep -E "^\| \[\`contracts/$p\`\]" README.md | awk -F'|' '{gsub(/ /,"",$3); print $3}')
-    actual=$(cd "contracts/$p" && forge test 2>/dev/null | grep -E '^Ran [0-9]+ test suites' | tail -1 | sed -nE 's/.*: ([0-9]+) tests passed.*/\1/p')
+    # Reuse the count measured above instead of running every suite a second time.
+    actual=$(awk -v p="$p" '$1==p{print $2}' "$VC_TMP/vc_suites.txt")
     if [ -z "$stated" ]; then bad "README has no suite-table row for $p"
     elif [ "$stated" = "$actual" ]; then ok "README table $p: $stated"
     else bad "README table $p says $stated, measured $actual"
@@ -232,8 +252,13 @@ VENDORED=$(TRACKED | grep -c '^vendor/' || true)
 head_ "Documented transactions were sent to our own contracts"
 TX_BAD=0
 TX_N=0
+TX_VIA_EXPLORER=0
+# Both explorer hosts. The documents moved from testnet.arcscan.app to
+# explorer.testnet.arc.io on 2026-11-11 and this pattern did not: measured 2026-12-12, it
+# was reading 15 of the 53 transaction links and reporting the other 38 as checked by
+# saying nothing about them.
 for h in $(TRACKED | grep -E '\.(md|html)$' \
-           | xargs grep -ohE 'testnet\.arcscan\.app/tx/0x[a-fA-F0-9]{64}' 2>/dev/null \
+           | xargs grep -ohE '(testnet\.arcscan\.app|explorer\.testnet\.arc\.io)/tx/0x[a-fA-F0-9]{64}' 2>/dev/null \
            | grep -oE '0x[a-fA-F0-9]{64}' | sort -u); do
   TX_N=$((TX_N+1))
   target=$(curl -s -m 25 -X POST "$RPC" -H 'content-type: application/json' \
@@ -242,7 +267,21 @@ for h in $(TRACKED | grep -E '\.(md|html)$' \
 r=(json.load(sys.stdin) or {}).get("result") or {}
 print(((r.get("to") or r.get("contractAddress")) or "").lower())' 2>/dev/null)
   if [ -z "$target" ]; then
-    bad "${h:0:12}… has no receipt on this chain"
+    # Measured 2026-12-12: the public RPC answers null for the receipt of every one of the
+    # 33 documented transactions (2026-06-09 to 2026-08-10), while it still serves receipts
+    # from a million blocks back and still serves the old blocks and logs themselves. The
+    # transactions did not vanish, the endpoint stopped keeping old receipts. The explorer
+    # indexes them, so ask it the same question (who was this sent to, and did it succeed)
+    # before calling a transaction missing.
+    target=$(curl -s -m 25 -H 'Cache-Control: no-cache' "$EXPLORER_API/transactions/$h" \
+      | python3 -c 'import sys,json
+d=json.load(sys.stdin) or {}
+t=((d.get("to") or {}).get("hash") or (d.get("created_contract") or {}).get("hash") or "")
+print(t.lower() if d.get("status")=="ok" else "")' 2>/dev/null)
+    [ -n "$target" ] && TX_VIA_EXPLORER=$((TX_VIA_EXPLORER+1))
+  fi
+  if [ -z "$target" ]; then
+    bad "${h:0:12}… has no receipt on this chain, on the RPC or on the explorer"
     TX_BAD=$((TX_BAD+1)); continue
   fi
   case "$ROSTER" in
@@ -251,7 +290,7 @@ print(((r.get("to") or r.get("contractAddress")) or "").lower())' 2>/dev/null)
        TX_BAD=$((TX_BAD+1)) ;;
   esac
 done
-[ "$TX_BAD" = 0 ] && ok "all $TX_N documented Arc transactions target roster addresses"
+[ "$TX_BAD" = 0 ] && ok "all $TX_N documented Arc transactions target roster addresses ($TX_VIA_EXPLORER read from the explorer, the RPC no longer keeps their receipts)"
 
 # ------------------------------------------------------- mutation score claim
 # Also measured 2026-08-06: editing the deck's mutation score from 84.0% to
@@ -285,10 +324,22 @@ fi
 
 # ----------------------------------------------------------------------- URLs
 head_ "Links"
+# The RPC endpoints are excluded: a JSON-RPC endpoint answers a plain GET with 404 (measured
+# 2026-12-12 for both), and whether it works is settled by the chain checks above.
 TRACKED | grep -E '\.(md|html)$' | xargs grep -ohE 'https://[a-zA-Z0-9./_?=&#:%-]+' 2>/dev/null \
   | sed 's/[.,)`"]*$//' | sort -u \
-  | grep -vE 'fonts\.(googleapis|gstatic)|shields\.io|rpc\.testnet\.arc\.network|example\.com' \
-  > /tmp/vc_urls.txt
+  | grep -vE 'fonts\.(googleapis|gstatic)|shields\.io|rpc\.testnet\.arc\.network|rpc\.testnet\.arc\.io|example\.com' \
+  > "$VC_TMP/vc_urls_all.txt"
+URLS_ALL=$(wc -l < "$VC_TMP/vc_urls_all.txt" | tr -d ' ')
+if [ "${SKIP_LINKS:-0}" = "1" ]; then
+  : > "$VC_TMP/vc_urls.txt"
+  echo "  (SKIP_LINKS=1: none of the $URLS_ALL links was requested, so this run says nothing about them)"
+elif [ -n "${LINKS_ONLY:-}" ]; then
+  grep -E "$LINKS_ONLY" "$VC_TMP/vc_urls_all.txt" > "$VC_TMP/vc_urls.txt" || true
+  echo "  (LINKS_ONLY set: $(wc -l < "$VC_TMP/vc_urls.txt" | tr -d ' ') of $URLS_ALL links requested, the rest NOT checked in this run)"
+else
+  cp "$VC_TMP/vc_urls_all.txt" "$VC_TMP/vc_urls.txt"
+fi
 while read -r u; do
   # basescan bot-walls this script: 000 with the default UA, 403 with a browser one. Neither
   # says anything about the transaction. So for that host the claim is checked where it is
@@ -311,7 +362,7 @@ while read -r u; do
     200|301|302|303|307|308) ok "$code $u" ;;
     *)                       bad "$code $u" ;;
   esac
-done < /tmp/vc_urls.txt
+done < "$VC_TMP/vc_urls.txt"
 
 # --------------------------------------------------------------------- hygiene
 head_ "Repository hygiene"

@@ -23,9 +23,9 @@
  */
 import { ethers } from "ethers";
 
-const RPC = process.env.RPC_URL || "https://rpc.testnet.arc.network";
+const RPC = process.env.RPC_URL || "https://rpc.testnet.arc.io";
 const CHAIN_ID = 5042002;
-const EXPLORER = "https://testnet.arcscan.app";
+const EXPLORER = "https://explorer.testnet.arc.io";
 const USDC = process.env.USDC || "0x3600000000000000000000000000000000000000";
 const STREAM_PAY = process.env.STREAM_PAY || "0x6C2Ae6f8Ba7c0259EABa8ef4048C8BFc68BAB262";
 const SERVER_URL = process.env.SERVER_URL || "http://localhost:4021";
